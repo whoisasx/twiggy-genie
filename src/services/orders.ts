@@ -14,7 +14,7 @@ import { AppError } from "./errors";
 export const placeOrderInput = z.object({
   confirmation_id: z.string().trim().max(200).describe("The id returned by preview_order. Never make one up."),
   approved: z.array(z.enum(["OVER_BUDGET", "LARGE_ORDER"])).default([])
-    .describe("Codes from approvals_needed that the user has explicitly agreed to, one by one."),
+    .describe("Codes the user agreed to after place_order answered APPROVAL_REQUIRED. Leave empty on the first call."),
 });
 
 const CONFIRMATION_HELP: Record<ConfirmationProblem, string> = {
@@ -33,9 +33,8 @@ function fingerprint(user: User, cart: CartContents): string {
   });
 }
 
-/** Loads the cart and refuses to go on if it is empty or breaks a hard rule. */
-async function orderableCart(tx: Database, user: User) {
-  const cart = await readCart(tx, user.id);
+/** Refuses to go on if the cart is empty or breaks a hard rule. */
+function orderableCart(user: User, cart: CartContents) {
   const view = describeCart(user, cart);
   if (!cart.restaurant) throw new AppError("EMPTY_CART", "The cart is empty.");
   if (view.problems.length > 0) {
@@ -50,7 +49,7 @@ export async function previewOrder(db: Database, userId: string, now = new Date(
   return db.transaction(async (tx) => {
     await lockCart(tx, userId);
     const user = await getUser(tx, userId);
-    const { cart, view } = await orderableCart(tx, user);
+    const { cart, view } = orderableCart(user, await readCart(tx, userId));
 
     // Only the newest preview can be used, because that is the one the user is looking at.
     await tx.update(confirmations).set({ expiresAt: now })
@@ -62,10 +61,16 @@ export async function previewOrder(db: Database, userId: string, now = new Date(
   });
 }
 
-/** The only way to create an order. Every rule is checked again here, whatever the AI claims. */
+/**
+ * The only way to create an order. Every rule is checked again here, whatever the AI claims.
+ *
+ * Above the budget or the large-order limit, the first call is always refused, even if it
+ * already carries the approval codes. An assistant can't approve an order in advance: it has
+ * to come back a second time, after this server has told it what to ask the user.
+ */
 export async function placeOrder(db: Database, userId: string, input: unknown, now = new Date()) {
   const data = parseInput(placeOrderInput, input);
-  const orderId = await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     await lockCart(tx, userId);
     const user = await getUser(tx, userId);
     const [confirmation] = await tx.select().from(confirmations).where(eq(confirmations.id, data.confirmation_id));
@@ -76,12 +81,14 @@ export async function placeOrder(db: Database, userId: string, input: unknown, n
         `${CONFIRMATION_HELP[problem]} Call preview_order, show the result to the user and wait for a new yes.`, { reason: problem });
     }
 
-    const { cart, view, restaurant } = await orderableCart(tx, user);
-    const missing = view.approvals_needed.filter((approval) => !data.approved.includes(approval.code));
+    // The same cart that the fingerprint was checked against, so nothing can change in between.
+    const { cart, view, restaurant } = orderableCart(user, current);
+    const firstAsk = view.approvals_needed.length > 0 && !confirmation.approvalAskedAt;
+    const missing = firstAsk ? view.approvals_needed : view.approvals_needed.filter((approval) => !data.approved.includes(approval.code));
     if (missing.length > 0) {
-      throw new AppError("APPROVAL_REQUIRED",
-        `${missing.map((approval) => approval.message).join(" ")} Ask the user to agree to this, then try again with these codes in approved.`,
-        { approvals_needed: missing.map((approval) => approval.code) });
+      // Returned, not thrown: the note that we asked must be saved, and a throw would undo it.
+      if (firstAsk) await tx.update(confirmations).set({ approvalAskedAt: now }).where(eq(confirmations.id, confirmation.id));
+      return { missing, orderId: null };
     }
 
     await tx.update(confirmations).set({ usedAt: now }).where(eq(confirmations.id, confirmation.id));
@@ -93,9 +100,16 @@ export async function placeOrder(db: Database, userId: string, input: unknown, n
       orderId: order.id, dishId: line.dish.id, name: line.dish.name, unitPrice: line.dish.price, quantity: line.quantity,
     })));
     await emptyCart(tx, userId);
-    return order.id;
+    return { missing: null, orderId: order.id };
   });
-  return trackOrder(db, userId, orderId, now);
+  if (outcome.missing) {
+    throw new AppError("APPROVAL_REQUIRED",
+      `Not ordered yet. ${outcome.missing.map((approval) => approval.message).join(" ")} Tell the user exactly this and ask if they still want it. `
+      + "Only after they say yes, call place_order again with the same confirmation_id and these codes in approved.",
+      { approvals_needed: outcome.missing.map((approval) => approval.code) });
+  }
+  console.log(JSON.stringify({ event: "order_placed", order_id: outcome.orderId, user_id: userId, approved: data.approved }));
+  return trackOrder(db, userId, outcome.orderId, now);
 }
 
 type OrderRow = typeof orders.$inferSelect;

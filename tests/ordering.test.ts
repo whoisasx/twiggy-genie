@@ -186,6 +186,23 @@ describe("placing an order", () => {
       .rejects.toMatchObject({ details: { approvals_needed: ["LARGE_ORDER"] } });
     await place(user.id, preview.confirmation_id, { approved: ["OVER_BUDGET", "LARGE_ORDER"] });
   });
+  it("refuses the first try above a limit even when it already claims approval", async () => {
+    const { user, preview } = await ready({ budget: 100 }, 30);
+    const both = { approved: ["OVER_BUDGET", "LARGE_ORDER"] };
+    // An assistant that approves on its own, without asking anyone, gets nowhere on the first call.
+    await expect(place(user.id, preview.confirmation_id, both))
+      .rejects.toMatchObject({ code: "APPROVAL_REQUIRED", details: { approvals_needed: ["OVER_BUDGET", "LARGE_ORDER"] } });
+    expect(await t.db.select().from(orders).where(eq(orders.userId, user.id))).toHaveLength(0);
+    // Two tries at once count as a first and a second: one refusal, and never two orders.
+    const again = await ready({ budget: 100 }, 30);
+    const tries = await Promise.allSettled([1, 2].map(() => place(again.user.id, again.preview.confirmation_id, both)));
+    expect(tries.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(await t.db.select().from(orders).where(eq(orders.userId, again.user.id))).toHaveLength(1);
+    // A new preview starts the question again.
+    const fresh = await previewOrder(t.db, user.id);
+    await expect(place(user.id, fresh.confirmation_id, both)).rejects.toMatchObject({ code: "APPROVAL_REQUIRED" });
+    await place(user.id, fresh.confirmation_id, both);
+  });
   it("can't preview an empty cart", async () => {
     await expect(previewOrder(t.db, (await newUser()).id)).rejects.toMatchObject({ code: "EMPTY_CART" });
   });

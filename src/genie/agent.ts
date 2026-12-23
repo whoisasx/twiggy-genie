@@ -60,18 +60,30 @@ export async function runTurn(options: {
 
   /** Previews made during this turn. The user hasn't seen them yet, so they can't have said yes to them. */
   const unseenPreviews = new Set<string>();
+  /** Set when the server asks for an approval in this turn. The user has to answer that first. */
+  let approvalPending = false;
+  const notYes = looksLikeNotYes(options.userText);
 
   const runTool = async (block: Anthropic.ToolUseBlock): Promise<Anthropic.ToolResultBlockParam> => {
     emit(startEvent(block.id, block.name, block.input));
     const confirmationId = (block.input as { confirmation_id?: unknown } | null)?.confirmation_id;
     let outcome: { failed: boolean; text: string; data: unknown };
-    if (block.name === "place_order" && typeof confirmationId === "string" && unseenPreviews.has(confirmationId.trim())) {
-      const data = { error: { code: "USER_HAS_NOT_CONFIRMED", message: "The user has not seen this preview yet. Show it and wait for their yes." } };
+    const refusal = block.name !== "place_order" ? null
+      : typeof confirmationId === "string" && unseenPreviews.has(confirmationId.trim())
+        ? "The user has not seen this preview yet. Show it and wait for their yes."
+        : approvalPending ? "The user has not answered the approval question yet. Ask it and wait for their yes."
+          : notYes ? "The user's newest message is a question or a no, not a yes. Answer it, and place the order only after a clear yes."
+            : null;
+    if (refusal) {
+      const data = { error: { code: "USER_HAS_NOT_CONFIRMED", message: refusal } };
       outcome = { failed: true, text: JSON.stringify(data), data };
     } else {
       // The MCP server checks the input against its schema before running anything.
       const reply = await options.mcp.callTool({ name: block.name, arguments: block.input as Record<string, unknown> }) as CallToolResult;
       outcome = { failed: reply.isError === true, ...readResult(reply) };
+    }
+    if (block.name === "place_order" && (outcome.data as { error?: { code?: string } } | null)?.error?.code === "APPROVAL_REQUIRED") {
+      approvalPending = true;
     }
     if (block.name === "preview_order" && !outcome.failed) {
       unseenPreviews.add((outcome.data as { confirmation_id: string }).confirmation_id);
@@ -121,6 +133,15 @@ export async function runTurn(options: {
     added.push({ role: "assistant", content: message.content });
     return result;
   }
+}
+
+/**
+ * True when a message plainly isn't a yes: it asks something, or it starts with a no. The model
+ * decides what counts as a yes, but it must never place an order on a message like these.
+ */
+export function looksLikeNotYes(text: string): boolean {
+  const said = text.trim().toLowerCase();
+  return said.endsWith("?") || /^(no|nope|nah|nahi|nahin|mat|cancel|stop|wait|ruko|don'?t|do not)(?![a-z])/.test(said);
 }
 
 /** Streams one reply. Tries again if the connection drops or a tool call arrives as broken JSON, before any text is shown. */

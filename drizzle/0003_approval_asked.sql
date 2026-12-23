@@ -1,0 +1,1 @@
+ALTER TABLE "confirmations" ADD COLUMN "approval_asked_at" timestamp with time zone;

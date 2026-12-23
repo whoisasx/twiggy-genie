@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { orders } from "@/db/schema";
-import { runTurn, type Model } from "@/genie/agent";
+import { looksLikeNotYes, runTurn, type Model } from "@/genie/agent";
 import { connectGenie } from "@/genie/connect";
 import { buildContext } from "@/genie/context";
 import { applyEvent, type ChatItem, type GenieEvent } from "@/genie/events";
@@ -74,6 +74,39 @@ describe("Genie agent", () => {
     const second = await say("yes", [{ tools: [["place_order", { confirmation_id: confirmation }]] }, { text: "Done!" }]);
     expect(second.turn.toolCalls[0].failed).toBe(false);
     expect(await orderCount()).toBe(1);
+  });
+  it("makes the user answer the large-order question before it can order", async () => {
+    const { dishId, say, orderCount } = await setup();
+    let confirmation = "";
+    await say("20 dosas", [
+      { tools: [["add_to_cart", { dish_id: dishId, quantity: 20 }], ["preview_order", {}]] },
+      (preview) => { confirmation = preview.confirmation_id; return { text: "Shall I place it?" }; },
+    ]);
+    const place: [string, Record<string, unknown>][] = [["place_order", { confirmation_id: confirmation, approved: ["LARGE_ORDER"] }]];
+    // The model claims approval at once and retries in the same turn. Both tries fail.
+    const yes = await say("yes", [{ tools: place }, { tools: place }, { text: "This is above ₹2,000. Are you sure?" }]);
+    expect(yes.turn.toolCalls.map((call) => (call.result as { error: { code: string } }).error.code))
+      .toEqual(["APPROVAL_REQUIRED", "USER_HAS_NOT_CONFIRMED"]);
+    expect(await orderCount()).toBe(0);
+    const sure = await say("yes, I'm sure", [{ tools: place }, { text: "Done!" }]);
+    expect(sure.turn.toolCalls[0].failed).toBe(false);
+    expect(await orderCount()).toBe(1);
+  });
+  it("won't order on a question or a no, whatever the model does", async () => {
+    const { dishId, say, orderCount } = await setup();
+    let confirmation = "";
+    await say("dosa please", [
+      { tools: [["add_to_cart", { dish_id: dishId }], ["preview_order", {}]] },
+      (preview) => { confirmation = preview.confirmation_id; return { text: "Shall I place it?" }; },
+    ]);
+    for (const reply of ["is there a delivery fee?", "No, wait", "nahi yaar", "cancel it"]) {
+      const { turn } = await say(reply, [{ tools: [["place_order", { confirmation_id: confirmation }]] }, { text: "OK." }]);
+      expect(turn.toolCalls[0].result).toMatchObject({ error: { code: "USER_HAS_NOT_CONFIRMED" } });
+    }
+    expect(await orderCount()).toBe(0);
+    for (const reply of ["yes", "haan kar do", "Yes, place the order.", "ok go ahead", "note: ring the bell", "nothing else, order it"]) {
+      expect(looksLikeNotYes(reply)).toBe(false);
+    }
   });
   it("stops a model that never stops calling tools", async () => {
     const { user } = await setup();

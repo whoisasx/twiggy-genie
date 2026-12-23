@@ -100,6 +100,8 @@ export const confirmations = pgTable("confirmations", {
   total: integer("total").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
+  /** When place_order first answered APPROVAL_REQUIRED for this preview. Approvals count only after that. */
+  approvalAskedAt: timestamp("approval_asked_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index("confirmations_user").on(t.userId)]);
 
