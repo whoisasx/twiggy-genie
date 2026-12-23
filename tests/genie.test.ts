@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { orders } from "@/db/schema";
-import { looksLikeNotYes, runTurn, type Model } from "@/genie/agent";
+import { GenieStopped, looksLikeNotYes, runTurn, type Model } from "@/genie/agent";
 import { connectGenie } from "@/genie/connect";
 import { buildContext } from "@/genie/context";
 import { applyEvent, type ChatItem, type GenieEvent } from "@/genie/events";
@@ -108,6 +108,33 @@ describe("Genie agent", () => {
       expect(looksLikeNotYes(reply)).toBe(false);
     }
   });
+  it("remembers a placed order even when the reply after it fails", async () => {
+    const { dishId, say, history, orderCount } = await setup();
+    let confirmation = "";
+    await say("dosa please", [
+      { tools: [["add_to_cart", { dish_id: dishId }], ["preview_order", {}]] },
+      (preview) => { confirmation = preview.confirmation_id; return { text: "Shall I place it?" }; },
+    ]);
+    const failed = await say("yes", [{ tools: [["place_order", { confirmation_id: confirmation }]] }, { text: "Do", stop: "max_tokens" }])
+      .catch((error) => error as GenieStopped);
+    expect(failed).toBeInstanceOf(GenieStopped);
+    const stopped = failed as GenieStopped;
+    expect(stopped.orderPlaced).toBe(true);
+    expect(await orderCount()).toBe(1);
+    // What gets saved is a complete chat: the tool call, its result, and a closing note.
+    expect(stopped.partial.map((message) => message.role)).toEqual(["user", "assistant", "user", "assistant"]);
+    expect(JSON.stringify(stopped.partial.at(-1))).toContain("I placed the order");
+    history.push(...stopped.partial);
+    const next = await say("where is it?", [{ tools: [["track_order", {}]] }, { text: "On its way." }]);
+    expect(next.turn.toolCalls[0].failed).toBe(false);
+  });
+  it("starts no new model call after its time is up", async () => {
+    const { user } = await setup();
+    const { model, requests } = fakeModel([{ tools: [["view_cart", {}]] }]);
+    const run = runTurn({ model, mcp: await connectGenie(t.db, user), history: [], context: "{}", userText: "hi", deadline: Date.now() - 1 });
+    await expect(run).rejects.toMatchObject({ message: "Out of time.", orderPlaced: false });
+    expect(requests).toHaveLength(0);
+  });
   it("stops a model that never stops calling tools", async () => {
     const { user } = await setup();
     const { model, requests } = fakeModel([{ tools: [["view_cart", {}]] }]);
@@ -177,5 +204,17 @@ describe("saved chat", () => {
     expect((await startReply(t.db, user.id, now)).history).toHaveLength(2);
     await newConversation(t.db, user.id);
     expect(await openChat(t.db, user.id)).toEqual([]);
+  });
+  it("starts a new chat after six quiet hours, so old search results don't count as this chat", async () => {
+    const { user } = await setup();
+    const { id } = await startReply(t.db, user.id);
+    await finishReply(t.db, id, [{ role: "user", content: "hi" }, { role: "assistant", content: "hello" }]);
+    const hours = (n: number) => new Date(Date.now() + n * 60 * 60 * 1000);
+    const soon = await startReply(t.db, user.id, hours(5));
+    expect([soon.id, soon.history.length]).toEqual([id, 2]);
+    await finishReply(t.db, id, []);
+    const later = await startReply(t.db, user.id, hours(7));
+    expect(later.id).not.toBe(id);
+    expect(later.history).toEqual([]);
   });
 });

@@ -25,6 +25,7 @@ function label(name: string, input: any, result?: any): string {
     case "preview_order": return result ? `Prepared the order summary, total ₹${result.total}` : "Preparing the order summary";
     case "place_order": return result ? "Placed the order" : "Placing the order";
     case "track_order": return result ? `Checked the order: ${result.status.toLowerCase().replaceAll("_", " ")}` : "Checking the order";
+    case "list_orders": return result ? `Looked at your past orders: ${result.orders.length} found` : "Looking at your past orders";
     case "cancel_order": return result ? "Cancelled the order" : "Cancelling the order";
     case "add_allergies": return result ? `Saved your allergies: ${result.allergens.join(", ")}` : "Saving an allergy";
     default: return name;

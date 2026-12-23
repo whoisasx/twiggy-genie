@@ -1,5 +1,5 @@
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages";
-import { and, asc, count, desc, eq, isNull, lte, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, lte, max, or } from "drizzle-orm";
 import type { Database } from "../db/client";
 import { chatMessages, conversations } from "../db/schema";
 import { AppError } from "./errors";
@@ -7,16 +7,21 @@ import { AppError } from "./errors";
 /** Longer than any reply may take. If the server dies, the chat unlocks by itself after this. */
 const BUSY_SECONDS = 150;
 const MAX_MESSAGES = 200;
+/** After this long without a message, the next one starts a new chat, so old search results don't count as "this chat". */
+const IDLE_HOURS = 6;
 
 export async function newConversation(db: Database, userId: string): Promise<string> {
   const [row] = await db.insert(conversations).values({ userId }).returning();
   return row.id;
 }
 
-async function openConversation(db: Database, userId: string): Promise<string> {
+async function openConversation(db: Database, userId: string, now = new Date()): Promise<string> {
   const [row] = await db.select().from(conversations).where(eq(conversations.userId, userId))
     .orderBy(desc(conversations.createdAt)).limit(1);
-  return row?.id ?? newConversation(db, userId);
+  if (!row) return newConversation(db, userId);
+  const [{ last }] = await db.select({ last: max(chatMessages.createdAt) }).from(chatMessages).where(eq(chatMessages.conversationId, row.id));
+  const idle = last !== null && now.getTime() - last.getTime() > IDLE_HOURS * 60 * 60 * 1000;
+  return idle ? newConversation(db, userId) : row.id;
 }
 
 async function readMessages(db: Database, conversationId: string): Promise<MessageParam[]> {
@@ -30,7 +35,7 @@ export async function openChat(db: Database, userId: string): Promise<MessagePar
 
 /** Reserves the chat for one reply. A second message at the same time is refused. */
 export async function startReply(db: Database, userId: string, now = new Date()) {
-  const id = await openConversation(db, userId);
+  const id = await openConversation(db, userId, now);
   const [{ n }] = await db.select({ n: count() }).from(chatMessages).where(eq(chatMessages.conversationId, id));
   if (n >= MAX_MESSAGES) throw new AppError("CHAT_FULL", "This chat is very long. Please start a new one. Your cart stays as it is.");
   const claimed = await db.update(conversations).set({ busyUntil: new Date(now.getTime() + BUSY_SECONDS * 1000) })

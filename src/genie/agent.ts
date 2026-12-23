@@ -24,7 +24,15 @@ export interface TurnResult {
   usage: { input: number; cacheRead: number; cacheWrite: number; output: number };
 }
 
-export class GenieStopped extends Error {}
+/**
+ * A turn that could not finish. Tools may already have run, so it carries what did happen:
+ * the chat must remember a placed order even when the reply after it failed.
+ */
+export class GenieStopped extends Error {
+  /** Safe to save: ends with a short note from Genie, so the next turn starts from a complete chat. */
+  partial: Anthropic.MessageParam[] = [];
+  orderPlaced = false;
+}
 
 function readResult(result: CallToolResult): { text: string; data: unknown } {
   const text = result.content.map((block) => (block.type === "text" ? block.text : "")).join("");
@@ -44,6 +52,8 @@ export async function runTurn(options: {
   context: string;
   userText: string;
   emit?: (event: GenieEvent) => void;
+  /** Clock time after which no new model call starts, so the reply ends before the host cuts it off. */
+  deadline?: number;
 }): Promise<TurnResult> {
   const emit = options.emit ?? (() => {});
   const { tools: mcpTools } = await options.mcp.listTools();
@@ -93,45 +103,60 @@ export async function runTurn(options: {
     return { type: "tool_result", tool_use_id: block.id, content: outcome.text, is_error: outcome.failed };
   };
 
-  while (true) {
-    const lastChance = result.modelCalls === MAX_MODEL_CALLS - 1;
-    const message = await askClaude(options.model, {
-      model: config.GENIE_MODEL,
-      max_tokens: MAX_TOKENS,
-      output_config: { effort: config.GENIE_EFFORT },
-      // Two cache points: the fixed part shared by all users, and this chat so far.
-      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      cache_control: { type: "ephemeral" },
-      tools,
-      ...(lastChance ? { tool_choice: { type: "none" as const } } : {}),
-      messages: [...options.history, ...added],
-    }, (delta) => {
-      result.text += delta;
-      emit({ type: "text", delta });
-    });
+  try {
+    return await loop();
+  } catch (error) {
+    const stopped = error instanceof GenieStopped ? error : new GenieStopped(error instanceof Error ? error.message : String(error), { cause: error });
+    stopped.orderPlaced = result.toolCalls.some((call) => call.name === "place_order" && !call.failed);
+    // A tool call without its result can't be saved, so a half-finished round is dropped.
+    const kept = added.at(-1)?.role === "assistant" ? added.slice(0, -1) : [...added];
+    const note = stopped.orderPlaced ? "I placed the order, but I couldn't finish my reply after that." : "I couldn't finish that reply.";
+    stopped.partial = [...kept, { role: "assistant", content: [{ type: "text", text: note }] }];
+    throw stopped;
+  }
 
-    result.modelCalls += 1;
-    result.usage.input += message.usage.input_tokens;
-    result.usage.cacheRead += message.usage.cache_read_input_tokens ?? 0;
-    result.usage.cacheWrite += message.usage.cache_creation_input_tokens ?? 0;
-    result.usage.output += message.usage.output_tokens;
+  async function loop(): Promise<TurnResult> {
+    while (true) {
+      if (options.deadline !== undefined && Date.now() > options.deadline) throw new GenieStopped("Out of time.");
+      const lastChance = result.modelCalls === MAX_MODEL_CALLS - 1;
+      const message = await askClaude(options.model, {
+        model: config.GENIE_MODEL,
+        max_tokens: MAX_TOKENS,
+        output_config: { effort: config.GENIE_EFFORT },
+        // Two cache points: the fixed part shared by all users, and this chat so far.
+        system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+        cache_control: { type: "ephemeral" },
+        tools,
+        ...(lastChance ? { tool_choice: { type: "none" as const } } : {}),
+        messages: [...options.history, ...added],
+      }, (delta) => {
+        result.text += delta;
+        emit({ type: "text", delta });
+      });
 
-    const calls = message.content.filter((block) => block.type === "tool_use");
-    if (message.stop_reason === "tool_use" && calls.length > 0 && !lastChance) {
+      result.modelCalls += 1;
+      result.usage.input += message.usage.input_tokens;
+      result.usage.cacheRead += message.usage.cache_read_input_tokens ?? 0;
+      result.usage.cacheWrite += message.usage.cache_creation_input_tokens ?? 0;
+      result.usage.output += message.usage.output_tokens;
+
+      const calls = message.content.filter((block) => block.type === "tool_use");
+      if (message.stop_reason === "tool_use" && calls.length > 0 && !lastChance) {
+        added.push({ role: "assistant", content: message.content });
+        // One after another: "add, then preview" must happen in that order.
+        const results: Anthropic.ToolResultBlockParam[] = [];
+        for (const call of calls) results.push(await runTool(call));
+        added.push({ role: "user", content: results });
+        if (result.text && !result.text.endsWith("\n")) result.text += "\n";
+        continue;
+      }
+      // A reply that was cut off or declined can hold half a tool call, so it is never run or saved.
+      if (message.stop_reason !== "end_turn" || calls.length > 0 || !message.content.some((block) => block.type === "text")) {
+        throw new GenieStopped(`The model stopped early: ${message.stop_reason}`);
+      }
       added.push({ role: "assistant", content: message.content });
-      // One after another: "add, then preview" must happen in that order.
-      const results: Anthropic.ToolResultBlockParam[] = [];
-      for (const call of calls) results.push(await runTool(call));
-      added.push({ role: "user", content: results });
-      if (result.text && !result.text.endsWith("\n")) result.text += "\n";
-      continue;
+      return result;
     }
-    // A reply that was cut off or declined can hold half a tool call, so it is never run or saved.
-    if (message.stop_reason !== "end_turn" || calls.length > 0 || !message.content.some((block) => block.type === "text")) {
-      throw new GenieStopped(`The model stopped early: ${message.stop_reason}`);
-    }
-    added.push({ role: "assistant", content: message.content });
-    return result;
   }
 }
 
@@ -156,8 +181,10 @@ async function askClaude(model: Model, params: Anthropic.MessageStreamParams, on
       });
       return await stream.finalMessage();
     } catch (error) {
-      // The SDK already retries API errors such as rate limits.
-      if (error instanceof Anthropic.APIError || shown || attempt === 3) throw error;
+      // The SDK already retries errors that arrive before the reply starts, such as rate limits.
+      // An error in the middle of a stream has no status, and is ours to retry.
+      const handledBySdk = error instanceof Anthropic.APIError && error.status !== undefined;
+      if (handledBySdk || shown || attempt === 3) throw error;
     }
   }
 }

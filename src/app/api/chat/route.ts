@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSecret } from "@/config";
 import { getDb } from "@/db/client";
-import { runTurn } from "@/genie/agent";
+import { GenieStopped, runTurn } from "@/genie/agent";
 import { connectGenie } from "@/genie/connect";
 import { buildContext } from "@/genie/context";
 import type { GenieEvent } from "@/genie/events";
@@ -23,7 +23,9 @@ export async function POST(request: NextRequest) {
     const user = await requireLoggedInUser(request);
     const { message } = parseInput(input, await readJson(request));
     const db = getDb();
-    const claude = new Anthropic({ apiKey: requireSecret("ANTHROPIC_API_KEY") });
+    // One slow call must not use up the whole request: 30 seconds each, and no new call after 55.
+    const claude = new Anthropic({ apiKey: requireSecret("ANTHROPIC_API_KEY"), timeout: 30_000, maxRetries: 1 });
+    const deadline = Date.now() + 55_000;
     // Limits per person and for the whole site, so nobody can run up a big bill.
     await countUse(db, `chat:${user.id}`, { max: 150, windowSeconds: DAY });
     await countUse(db, "chat:everyone", { max: 3000, windowSeconds: DAY });
@@ -44,14 +46,19 @@ export async function POST(request: NextRequest) {
         let added: Anthropic.MessageParam[] = [];
         try {
           const [context, mcp] = await Promise.all([buildContext(db, user), connectGenie(db, user)]);
-          const turn = await runTurn({ model: claude.messages, mcp, history, context, userText: message, emit });
+          const turn = await runTurn({ model: claude.messages, mcp, history, context, userText: message, emit, deadline });
           added = turn.messages;
           console.log(JSON.stringify({ event: "genie_turn", model_calls: turn.modelCalls, tools: turn.toolCalls.map((call) => call.name), ...turn.usage }));
         } catch (error) {
           console.error(error);
-          emit({ type: "error", message: error instanceof Anthropic.RateLimitError
-            ? "Genie is very busy. Please try again in a minute."
-            : "Genie couldn't finish that. Your cart is safe. Please try again." });
+          // Tools may already have run. Save what happened, so the chat never forgets a placed order.
+          const stopped = error instanceof GenieStopped ? error : null;
+          added = stopped?.partial ?? [];
+          emit({ type: "error", message: stopped?.orderPlaced
+            ? "Your order was placed, but Genie couldn't finish its reply. The order is shown above."
+            : stopped?.cause instanceof Anthropic.RateLimitError || error instanceof Anthropic.RateLimitError
+              ? "Genie is very busy. Please try again in a minute."
+              : "Genie couldn't finish that. Your cart is safe. Please try again." });
         }
         try {
           await finishReply(db, id, added);

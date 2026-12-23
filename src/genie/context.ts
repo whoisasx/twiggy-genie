@@ -23,7 +23,7 @@ export async function buildContext(db: Database, user: User, now = new Date()): 
     },
     recent_orders: orders.map((order) => ({
       order_id: order.order_id, status: order.status, restaurant: order.restaurant.name, total: order.total,
-      items: order.items.map((item) => `${item.quantity} x ${item.name}`),
+      items: order.items.map((item) => ({ dish_id: item.dish_id, name: item.name, quantity: item.quantity })),
     })),
   });
 }
