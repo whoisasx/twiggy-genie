@@ -165,16 +165,27 @@ export async function runTurn(options: {
  * decides what counts as a yes, but it must never place an order on a message like these.
  */
 export function looksLikeNotYes(text: string): boolean {
-  const said = text.trim().toLowerCase();
-  return said.endsWith("?") || /^(no|nope|nah|nahi|nahin|mat|cancel|stop|wait|ruko|don'?t|do not)(?![a-z])/.test(said);
+  const said = text.trim().toLowerCase().replace(/’/g, "'");
+  // "No changes, place the order" starts with a no and is a yes: when the last part is a plain
+  // instruction to order, the model decides. "Don't place the order" is not such an ending.
+  const ending = said.replace(/[?.!\s]+$/, "").split(/[,.;!?\n]+|\bbut\b/).at(-1)!.trim();
+  const goAhead = /^(?:(?:yes|haan|ok|okay|just|please|so|now|then|bas|can you|could you)\s+)*(?:(?:place|confirm|order) (?:it|this|the order|my order)|go ahead(?: and (?:place|confirm|order) (?:it|the order))?|(?:order|place|confirm) kar do)(?:\s+(?:now|please|then|as it is|bhai|yaar))*$/;
+  if (goAhead.test(ending)) return false;
+  return said.endsWith("?") || /^(no|nope|nah|nahi|nahin|abhi nahi|mat|rehne do|cancel|stop|wait|ruko|don'?t|do not)(?![a-z])/.test(said) || /^(नहीं|नही|मत|रुको|रुक)/.test(said);
 }
+
+/** The longest one model call may take, start to finish. */
+const CALL_SECONDS = 40;
 
 /** Streams one reply. Tries again if the connection drops or a tool call arrives as broken JSON, before any text is shown. */
 async function askClaude(model: Model, params: Anthropic.MessageStreamParams, onText: (delta: string) => void): Promise<Anthropic.Message> {
+  const started = Date.now();
   for (let attempt = 1; ; attempt++) {
     let shown = false;
     try {
-      const stream = model.stream(params);
+      // The SDK's own timeout only covers the wait for the reply to start. A reply that starts and
+      // then goes silent would hang until the host kills the request, so each call gets a hard stop.
+      const stream = model.stream(params, { signal: AbortSignal.timeout(CALL_SECONDS * 1000) });
       stream.on("text", (delta) => {
         shown = true;
         onText(delta);
@@ -184,7 +195,7 @@ async function askClaude(model: Model, params: Anthropic.MessageStreamParams, on
       // The SDK already retries errors that arrive before the reply starts, such as rate limits.
       // An error in the middle of a stream has no status, and is ours to retry.
       const handledBySdk = error instanceof Anthropic.APIError && error.status !== undefined;
-      if (handledBySdk || shown || attempt === 3) throw error;
+      if (handledBySdk || shown || attempt === 3 || Date.now() - started > CALL_SECONDS * 1000) throw error;
     }
   }
 }

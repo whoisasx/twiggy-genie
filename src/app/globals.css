@@ -75,7 +75,6 @@
   --shadow-stamp: 3px 3px 0 var(--shadow);
   --shadow-stamp-sm: 2px 2px 0 var(--shadow);
   --animate-rise: rise 0.28s ease-out both;
-  --animate-steam: steam 2.4s ease-in-out infinite;
   --animate-thump: thump 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 
   @keyframes rise {
@@ -85,10 +84,6 @@
   @keyframes thump {
     from { opacity: 0; transform: rotate(-9deg) scale(1.9); }
     to { opacity: 1; transform: rotate(-9deg) scale(1); }
-  }
-  @keyframes steam {
-    0%, 100% { opacity: 0.25; transform: translateY(2px); }
-    50% { opacity: 1; transform: translateY(-2px); }
   }
 }
 
@@ -181,7 +176,7 @@ input[type="number"] {
 @keyframes voice-bar { to { transform: scaleY(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *, *::before, *::after {
     animation: none !important;
     transition: none !important;
   }

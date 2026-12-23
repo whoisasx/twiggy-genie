@@ -62,9 +62,25 @@ export function FoundList({ dishes, hidden, cart, busy, said, onAdd, onQuantity 
   const [all, setAll] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const why = reasons(dishes);
-  const named = (dish: FoundDish) => (said.includes(dish.name) ? 0 : 1);
-  const sorted = [...dishes].sort((a, b) => named(a) - named(b));
-  const shown = all ? sorted : sorted.slice(0, Math.max(3, sorted.filter((dish) => named(dish) === 0).length));
+  // The cards follow Genie's words: a dish it wrote about (same restaurant and price on one line) comes
+  // first, in the order it was written, so "the first one" means the same on screen and in the reply.
+  const lines = said.split("\n");
+  const line = (dish: FoundDish) => {
+    const exact = lines.findIndex((text) => text.includes(dish.restaurant) && text.includes(dish.name) && text.includes(rupees(dish.price)));
+    if (exact >= 0) return exact;
+    const close = lines.findIndex((text) => text.includes(dish.restaurant) && text.includes(rupees(dish.price)));
+    return close >= 0 ? close : lines.findIndex((text) => text.includes(dish.name) && text.includes(rupees(dish.price)));
+  };
+  const mentioned = dishes.filter((dish) => line(dish) >= 0).sort((a, b) => line(a) - line(b));
+  // Without a match, fall back to two per restaurant so the cards still show a real choice.
+  const perPlace = new Map<string, number>();
+  const rest = dishes.filter((dish) => line(dish) < 0).filter((dish) => {
+    const count = (perPlace.get(dish.restaurant_id) ?? 0) + 1;
+    perPlace.set(dish.restaurant_id, count);
+    return count <= 2;
+  });
+  const sorted = [...mentioned, ...rest].slice(0, 8);
+  const shown = all ? sorted : sorted.slice(0, mentioned.length || 3);
   return (
     <section aria-label="Dishes Genie found" className="animate-rise">
       <ul className="ruled border-y-2 border-ink">
@@ -112,7 +128,7 @@ export function FoundList({ dishes, hidden, cart, busy, said, onAdd, onQuantity 
       </ul>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
         {hidden > 0 ? <p>{hidden} {hidden === 1 ? "dish" : "dishes"} left out for your diet or allergies.</p> : <span />}
-        {dishes.length > shown.length && <Button look="text" className="min-h-9 px-0" onClick={() => setAll(true)}>Show {dishes.length - shown.length} more</Button>}
+        {sorted.length > shown.length && <Button look="text" className="min-h-9 px-0" onClick={() => setAll(true)}>Show {sorted.length - shown.length} more</Button>}
       </div>
     </section>
   );
@@ -217,8 +233,15 @@ interface Listener {
   lang: string; interimResults: boolean; continuous: boolean;
   onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
   onend: () => void; onerror: (event: { error: string }) => void;
-  start(): void; stop(): void;
+  start(): void; stop(): void; abort(): void;
 }
+
+const VOICE_PROBLEMS: Record<string, string> = {
+  "not-allowed": "The microphone is blocked. Allow it in your browser's site settings.",
+  "service-not-allowed": "The microphone is blocked. Allow it in your browser's site settings.",
+  "audio-capture": "No microphone was found.",
+  network: "Voice needs an internet connection.",
+};
 
 /** Speak instead of typing. The words land in the box, so the user still reads and sends them. */
 function useVoice(draft: string, onWords: (text: string) => void) {
@@ -228,6 +251,7 @@ function useVoice(draft: string, onWords: (text: string) => void) {
   const listener = useRef<Listener | null>(null);
   const wanted = useRef(false); // True from the tap on the mic until the tap on stop.
   const text = useRef(""); // Everything in the box so far, so new words are added after it.
+  const [problem, setProblem] = useState("");
 
   const listen = () => {
     const scope = window as unknown as Record<string, new () => Listener>;
@@ -241,7 +265,11 @@ function useVoice(draft: string, onWords: (text: string) => void) {
       text.current = [before, said].filter(Boolean).join(" ");
       onWords(text.current);
     };
-    heard.onerror = (event) => { if (event.error !== "no-speech" && event.error !== "aborted") wanted.current = false; };
+    heard.onerror = (event) => {
+      if (event.error === "no-speech" || event.error === "aborted") return;
+      wanted.current = false;
+      setProblem(VOICE_PROBLEMS[event.error] ?? "Voice stopped working. Please type instead.");
+    };
     // Browsers end a session after a few seconds of silence. Until the person taps stop, start another.
     heard.onend = () => {
       if (!wanted.current) return setListening(false);
@@ -251,14 +279,21 @@ function useVoice(draft: string, onWords: (text: string) => void) {
     heard.start();
   };
   const stop = () => { wanted.current = false; listener.current?.stop(); setListening(false); };
+  /** For sending: words that arrive after this must not land in the box that was just emptied. */
+  const cancel = () => {
+    wanted.current = false;
+    if (listener.current) { listener.current.onresult = () => {}; listener.current.abort(); }
+    setListening(false);
+  };
   const toggle = () => {
     if (listening) return stop();
+    setProblem("");
     text.current = draft;
     wanted.current = true;
     setListening(true);
     try { listen(); } catch { stop(); }
   };
-  return { supported, listening, toggle, stop };
+  return { supported, listening, problem, toggle, cancel };
 }
 
 /** The text box: words on top, and a quiet row under them with the Tab hint, a small mic and a small send. */
@@ -268,7 +303,7 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
   fill?: boolean; inputRef?: RefObject<HTMLTextAreaElement | null>; big?: boolean;
 }) {
   const voice = useVoice(draft, setDraft);
-  const submit = (event: FormEvent) => { event.preventDefault(); voice.stop(); onSend(draft); };
+  const submit = (event: FormEvent) => { event.preventDefault(); voice.cancel(); onSend(draft); };
   const canFill = fill && !draft && !voice.listening;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Tab" && !event.shiftKey && canFill) {
@@ -278,7 +313,7 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
     }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      voice.stop();
+      voice.cancel();
       onSend(draft);
     }
   };
@@ -304,8 +339,9 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
             <span className="truncate font-normal text-muted">Listening. Tap stop when done.</span>
           </p>
         ) : (
-          <p aria-hidden className="min-w-0 flex-1 truncate text-xs text-muted">
-            {canFill && <span className="hidden sm:inline"><kbd className="mr-1.5 rounded-[5px] border border-line bg-soft px-1.5 py-px font-sans text-[0.6875rem] font-semibold text-ink">Tab</kbd>to use this</span>}
+          <p aria-hidden={!voice.problem} role={voice.problem ? "alert" : undefined} className={`min-w-0 flex-1 truncate text-xs ${voice.problem ? "font-semibold text-danger" : "text-muted"}`}>
+            {voice.problem}
+            {!voice.problem && canFill && <span className="hidden sm:inline"><kbd className="mr-1.5 rounded-[5px] border border-line bg-soft px-1.5 py-px font-sans text-[0.6875rem] font-semibold text-ink">Tab</kbd>to use this</span>}
           </p>
         )}
         {voice.supported && (

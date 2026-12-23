@@ -26,10 +26,14 @@ function forHour(hour: number): { greeting: string; ideas: string[] } {
 }
 
 /** Where the welcome page leaves what the visitor typed before they had an account. */
-/** The first screen's tiles: a drawing, a label, and what tapping it asks Genie. They match the cuisines in the data. */
-const CRAVINGS: [drawing: string, label: string, ask: string][] = [
-  ["dosa", "South Indian", "South Indian, best rated"], ["pot", "Biryani", "A good biryani"], ["bun", "Street food", "Street food, something filling"],
+/**
+ * The first screen's tiles: a drawing, the cuisine as the data spells it, and what tapping it asks Genie.
+ * Only cuisines this user can order from are shown: Bengaluru, for one, has no biryani restaurant.
+ */
+const CRAVINGS: [drawing: string, cuisine: string, ask: string][] = [
+  ["dosa", "South Indian", "South Indian, best rated"], ["pot", "Biryani", "A good biryani"], ["bun", "Street Food", "Street food, something filling"],
   ["noodles", "Chinese", "Chinese, not too spicy"], ["sweet", "Desserts", "Kuch meetha khana hai"], ["salad", "Healthy", "Something light and healthy"],
+  ["bread", "North Indian", "North Indian, something filling"], ["fish", "Seafood", "Seafood, best rated"],
 ];
 
 export const FIRST_MESSAGE = "twiggy:first-message";
@@ -38,7 +42,7 @@ const isActive = (order: OrderView) => order.status !== "DELIVERED" && order.sta
 const sameItems = (preview: Preview, cart: CartView) =>
   JSON.stringify(preview.items.map((i) => [i.dish_id, i.quantity])) === JSON.stringify(cart.items.map((i) => [i.dish_id, i.quantity]));
 
-export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders: OrderView[]; items: ChatItem[] }) {
+export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders: OrderView[]; items: ChatItem[]; cuisines: string[] }) {
   const [profile, setProfile] = useState(initial.profile);
   const [cart, setCart] = useState(initial.cart);
   const [orders, setOrders] = useState(initial.orders);
@@ -142,13 +146,14 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
   const lastPreview = items.findLastIndex((item) => item.kind === "preview");
   const ordered = items.findLastIndex((item) => item.kind === "order") > lastPreview;
   const lastItem = lastPreview >= 0 ? items[lastPreview] : null;
-  const billOpen = lastItem?.kind === "preview" && !ordered && sameItems(lastItem.preview, cart);
+  // A bill is only good while the cart behind it is: an allergy added since then closes it.
+  const billOpen = lastItem?.kind === "preview" && !ordered && sameItems(lastItem.preview, cart) && cart.problems.length === 0;
   // "Change something" on the bill opens a row of common changes above the text box.
   const [editing, setEditing] = useState(false);
   const changeOpen = editing && billOpen && !busy;
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const past = orders.filter((order) => !isActive(order)).slice(0, 3);
-  const usual = orders.find((order) => order.status === "DELIVERED") ?? past[0];
+  const usual = orders.find((order) => order.status === "DELIVERED");
   const again = (order: OrderView) => send(`Order again: ${order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")} from ${order.restaurant.name}`);
   const setQuantity = (dish_id: string, quantity: number) => change(async () => setCart(await api("PATCH", "/api/cart", { dish_id, quantity })));
   const add = (dish: FoundDish, replace: boolean) => change(async () => setCart(await api("POST", "/api/cart", { dish_id: dish.id, quantity: 1, replace_cart: replace })));
@@ -270,7 +275,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
                   Delivering to <span className="font-semibold text-ink underline decoration-dotted underline-offset-4">{profile.address}, {profile.city}</span>
                 </button>
                 <ul className="mt-8 grid grid-cols-3 gap-2 sm:gap-3" aria-label="Pick a craving">
-                  {CRAVINGS.map(([key, label, ask], i) => (
+                  {CRAVINGS.filter(([, cuisine]) => initial.cuisines.includes(cuisine)).slice(0, 6).map(([key, label, ask], i) => (
                     <li key={key}><button type="button" disabled={locked} onClick={() => send(ask)} className="group flex w-full flex-col items-center gap-2 rounded-lg border-[1.5px] border-line bg-card px-2 py-4 font-semibold transition hover:-translate-y-0.5 hover:border-ink hover:shadow-stamp-sm sm:py-5">
                       <svg aria-hidden viewBox="0 0 48 48" className="sketch-once size-12 text-pen sm:size-16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ "--d": `${i * 0.15}s` } as CSSProperties}>{DRAWINGS[key]}</svg>
                       <span className="text-sm sm:text-base">{label}</span>
@@ -347,8 +352,8 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
                 <span className="underline underline-offset-4">{count > 0 ? "View cart" : "Track order"}</span>
               </button>
             )}
-            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} inputRef={box} big={fresh} fill={!changeOpen}
-              placeholder={fresh ? "Masala dosa under ₹300, jaldi" : changeOpen ? "Or type the change, like: no onion" : billOpen ? "Yes, place the order" : choosing ? "Add the first one" : "Kuch spicy, ₹300 ke andar"} />
+            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} inputRef={box} big={fresh} fill={!changeOpen && !billOpen}
+              placeholder={fresh ? "Masala dosa under ₹300, jaldi" : changeOpen ? "Or type the change, like: make it 3" : billOpen ? "Yes, place the order" : choosing ? "Add the first one" : "Kuch spicy, ₹300 ke andar"} />
           </div>
         </div>
       </main>

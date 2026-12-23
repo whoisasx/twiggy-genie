@@ -246,12 +246,12 @@ describe("dish cards in the chat", () => {
     expect(items.map((item) => item.kind)).toEqual(["user", "found", "genie", "user"]);
   });
 
-  it("turns a search result into cards, at most two from one restaurant", () => {
+  it("turns a search result into cards: every dish, so the screen can show the ones Genie writes about", () => {
     const place = (id: string) => ({ id, name: `Place ${id}`, cuisine: "Chaat", matching_dishes: [dish(`${id}a`), dish(`${id}b`), dish(`${id}c`)] });
     const events = finishEvents("t1", "search_restaurants", { query: "chaat" }, false, { restaurants: [place("R1"), place("R2")], total_restaurants: 2, hidden_dishes: 3 });
     const found = events.find((event) => event.type === "found");
     expect(found).toMatchObject({ hidden: 3 });
-    expect(found?.type === "found" && found.dishes.map((d) => d.id)).toEqual(["R1a", "R1b", "R2a", "R2b"]);
+    expect(found?.type === "found" && found.dishes.map((d) => d.id)).toEqual(["R1a", "R1b", "R1c", "R2a", "R2b", "R2c"]);
     expect(finishEvents("t2", "search_restaurants", {}, false, { restaurants: [], total_restaurants: 0, hidden_dishes: 0 }).some((event) => event.type === "found")).toBe(false);
   });
 });

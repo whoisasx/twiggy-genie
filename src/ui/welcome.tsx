@@ -18,9 +18,10 @@ const STEPS = [
   ["Genie writes the bill", "It searches open restaurants in your city, drops what breaks your diet or allergies, and shows the total against your budget."],
   ["You say yes", "Nothing is ordered until you press the button or say yes. Then you watch it arrive, step by step."],
 ];
+/** `ask` is empty where the demo account (vegetarian, in Bengaluru) has nothing to order: those tiles only inform. */
 const CUISINES: [name: string, restaurants: number, drawing: string, ask: string][] = [
-  ["South Indian", 18, "dosa", "South Indian, best rated"], ["North Indian", 15, "bread", "North Indian, something filling"], ["Biryani", 14, "pot", "A good biryani"], ["Chinese", 15, "noodles", "Chinese, not too spicy"],
-  ["Street food", 15, "bun", "Street food, something filling"], ["Seafood", 15, "fish", "Seafood, best rated"], ["Healthy", 15, "salad", "Something light and healthy"], ["Desserts", 13, "sweet", "Kuch meetha khana hai"],
+  ["South Indian", 18, "dosa", "South Indian, best rated"], ["North Indian", 15, "bread", "North Indian, something filling"], ["Biryani", 14, "pot", ""], ["Chinese", 15, "noodles", "Chinese, not too spicy"],
+  ["Street food", 15, "bun", "Street food, something filling"], ["Seafood", 15, "fish", ""], ["Healthy", 15, "salad", ""], ["Desserts", 13, "sweet", "Kuch meetha khana hai"],
 ];
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
 const CHECKS = [
@@ -145,15 +146,18 @@ export function Welcome() {
             <p className={eyebrow}>What’s on the menu</p>
             <h2 className={heading}>Eight cuisines, {rupees(92)} to {rupees(706)}.</h2>
             <ul className="mt-8 grid grid-cols-2 border-t border-l border-line lg:grid-cols-4">
-              {CUISINES.map(([name, count, drawing, ask]) => (
+              {CUISINES.map(([name, count, drawing, ask]) => {
+                const Tile = ask ? "button" : "div";
+                return (
                 <li key={name} className="border-r border-b border-line">
-                  <button type="button" disabled={busy} onClick={() => tryDemo(ask)} className="group flex w-full items-center gap-3 bg-card p-4 text-left transition hover:bg-soft sm:p-5">
+                  <Tile {...(ask ? { type: "button" as const, disabled: busy, onClick: () => tryDemo(ask) } : {})} className={`group flex h-full w-full items-center gap-3 bg-card p-4 text-left transition sm:p-5 ${ask ? "hover:bg-soft" : ""}`}>
                     <svg aria-hidden viewBox="0 0 48 48" className="size-10 shrink-0 text-pen sm:size-11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{DRAWINGS[drawing]}</svg>
                     <span className="min-w-0"><strong className="block">{name}</strong><span className="text-sm text-muted">{count} restaurants</span></span>
-                    <span aria-hidden className="ml-auto text-pen opacity-0 transition group-hover:opacity-100">→</span>
-                  </button>
+                    {ask && <span aria-hidden className="ml-auto text-pen opacity-0 transition group-hover:opacity-100">→</span>}
+                  </Tile>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             <p className="mt-5 flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold text-muted">Delivering in</span>
               {CITIES.map((city) => <span key={city} className="rounded-full border border-line bg-card px-3 py-1 font-semibold">{city}</span>)}
@@ -198,8 +202,8 @@ export function Welcome() {
 
         <section className={`${wrap} py-16 text-center sm:py-20`}>
           <p className={eyebrow}>Tested, not just demoed</p>
-          <p className="sign num mt-2 text-[clamp(5rem,14vw,10rem)]">283<span className="text-line">/285</span></p>
-          <p className="mx-auto max-w-xl text-lg">test conversations ended the right way: 95 different requests, run three times each, with no safety rule broken. Plus 99 automated code tests.</p>
+          <p className="sign num mt-2 text-[clamp(5rem,14vw,10rem)]">282<span className="text-muted">/285</span></p>
+          <p className="mx-auto max-w-xl text-lg">test conversations ended the right way: 95 requests, run three times each, with no safety rule broken. Plus 369 automated code tests.</p>
           <div aria-hidden className="mx-auto mt-5 mb-8 h-2.5 max-w-xl overflow-hidden rounded-full bg-soft"><span className="block h-full w-[99.3%] bg-pen" /></div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {demoButton("Try the demo")}

@@ -32,14 +32,31 @@ function label(name: string, input: any, result?: any): string {
   }
 }
 
-/** Up to six dishes from a search, best first, at most two from one restaurant so the cards show a real choice. */
+/**
+ * A refusal's message is written for the assistant ("tell the user exactly this..."). The person
+ * reading the steps gets a plain reason instead.
+ */
+const WHY_NOT: Record<string, string> = {
+  USER_HAS_NOT_CONFIRMED: "waiting for your yes",
+  APPROVAL_REQUIRED: "needs your OK first",
+  CONFIRMATION_INVALID: "the bill changed, so a new one is needed",
+  OTHER_RESTAURANT_IN_CART: "your cart is from another restaurant",
+  BLOCKED: "doesn't fit your diet or allergies, or the restaurant is closed",
+  EMPTY_CART: "the cart is empty",
+  NOT_FOUND: "not found",
+  NOT_CANCELLABLE: "too late to cancel",
+  INVALID_INPUT: "that didn't work",
+  RATE_LIMITED: "too many requests, one moment",
+};
+
+/** Every dish of a search, up to four from one restaurant. The screen picks which to show once Genie's words are known. */
 function foundDishes(result: any): FoundDish[] {
   const card = (dish: any, place: any): FoundDish => ({
     id: dish.id, name: dish.name, price: dish.price, veg_type: dish.veg_type, spice_level: dish.spice_level, rating: dish.rating,
     eta_minutes: dish.eta_minutes, restaurant_id: place.id, restaurant: place.name, cuisine: place.cuisine,
   });
-  const found: FoundDish[] = (result?.restaurants ?? []).flatMap((place: any) => (place.matching_dishes ?? []).slice(0, 2).map((dish: any) => card(dish, place)));
-  return found.slice(0, 6);
+  const found: FoundDish[] = (result?.restaurants ?? []).flatMap((place: any) => (place.matching_dishes ?? []).map((dish: any) => card(dish, place)));
+  return found.slice(0, 32);
 }
 
 export function startEvent(id: string, name: string, input: unknown): GenieEvent {
@@ -49,7 +66,7 @@ export function startEvent(id: string, name: string, input: unknown): GenieEvent
 /** What the screen should show once a tool has finished. */
 export function finishEvents(id: string, name: string, input: unknown, failed: boolean, result: any): GenieEvent[] {
   if (failed) {
-    return [{ type: "step", id, label: `${label(name, input)}: ${result?.error?.message ?? "didn't work"}`, state: "failed" }];
+    return [{ type: "step", id, label: `${label(name, input)}: ${WHY_NOT[result?.error?.code] ?? "didn't work"}`, state: "failed" }];
   }
   const events: GenieEvent[] = [{ type: "step", id, label: label(name, input, result), state: "ok" }];
   if (name === "search_restaurants") {
