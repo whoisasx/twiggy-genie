@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   return respond(async () => {
     const db = getDb();
     await countUse(db, `login-ip:${clientIp(request)}`, { max: 60, windowSeconds: 15 * 60 });
-    const { user, token, expiresAt } = await logIn(db, await readJson(request));
+    const { user, token, expiresAt } = await logIn(db, await readJson(request), new Date(), clientIp(request));
     (await cookies()).set(SESSION_COOKIE, token, sessionCookie(expiresAt));
     return { profile: publicProfile(user) };
   });

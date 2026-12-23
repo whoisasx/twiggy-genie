@@ -7,7 +7,7 @@ import { runTurn } from "@/genie/agent";
 import { connectGenie } from "@/genie/connect";
 import { buildContext } from "@/genie/context";
 import type { GenieEvent } from "@/genie/events";
-import { readJson, requireUser, respond } from "@/server/http";
+import { readJson, requireLoggedInUser, respond } from "@/server/http";
 import { parseInput } from "@/services/accounts";
 import { finishReply, startReply } from "@/services/chat";
 import { countUse } from "@/services/rate-limit";
@@ -20,7 +20,7 @@ const input = z.object({ message: z.string().trim().min(1).max(1000) });
 /** Sends the reply as it is written: one JSON event per line. */
 export async function POST(request: NextRequest) {
   return respond(async () => {
-    const user = await requireUser(request);
+    const user = await requireLoggedInUser(request);
     const { message } = parseInput(input, await readJson(request));
     const db = getDb();
     const claude = new Anthropic({ apiKey: requireSecret("ANTHROPIC_API_KEY") });

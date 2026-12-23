@@ -21,8 +21,10 @@ async function main() {
   const newToken = async (body: unknown) => (await call("POST", "/api/eval/token", { body })).json.token as string;
 
   assert.equal((await call("GET", "/api/cart")).status, 401);
-  assert.equal((await call("POST", "/api/eval/token", { body: { diet: "veg", allergens: ["kiwi"], city: "Pune" } })).status, 400);
-  step("refuses visitors without a login and allergies it can't check");
+  const odd = await call("POST", "/api/eval/token", { body: { diet: "veg", allergens: ["kiwi"], city: "Pune" } });
+  assert.equal(odd.status, 200);
+  assert.match(odd.json.warnings[0], /kiwi/);
+  step("refuses visitors without a login, and warns about allergies it can't check");
 
   const token = await newToken({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 });
   const search = await call("GET", "/api/restaurants?max_price=300&min_spice=2", { token });

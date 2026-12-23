@@ -24,7 +24,7 @@ async function Home() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return <Welcome />;
   const db = getDb();
-  const user = await userFromToken(db, token);
+  const user = await userFromToken(db, token, new Date(), "session");
   if (!user) return <Welcome />;
   const [cart, orders, messages] = await Promise.all([viewCart(db, user.id), listOrders(db, user.id), openChat(db, user.id)]);
   return <GenieApp profile={publicProfile(user)} cart={cart} orders={orders} items={toChatItems(messages)} />;

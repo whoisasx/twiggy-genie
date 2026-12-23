@@ -128,6 +128,8 @@ describe("allergies told in chat", () => {
     await addAllergies(t.db, user.id, ["milk", "soy"]);
     expect((await getUser(t.db, user.id)).allergens.sort()).toEqual(["dairy", "soy"]);
     await expect(addAllergies(t.db, user.id, ["kiwi"])).rejects.toMatchObject({ code: "INVALID_INPUT" });
+    await Promise.all([addAllergies(t.db, user.id, ["peanut"]), addAllergies(t.db, user.id, ["gluten"]), addAllergies(t.db, user.id, ["egg"])]);
+    expect((await getUser(t.db, user.id)).allergens).toEqual(expect.arrayContaining(["peanut", "gluten", "egg"]));
   });
 });
 

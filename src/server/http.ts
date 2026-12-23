@@ -30,11 +30,28 @@ export function bearerToken(request: Request): string | null {
   return /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1] ?? null;
 }
 
-/** Works for the website (cookie) and for scripts (bearer token). */
+/**
+ * Works for the website (cookie) and for scripts (bearer token). A cookie must hold a login
+ * session. A bearer token may be either sort, so test scripts can use the shop routes.
+ */
 export async function requireUser(request: NextRequest): Promise<User> {
   const bearer = bearerToken(request);
   if (!bearer && request.method !== "GET") refuseOtherSites(request);
-  const user = await userFromToken(getDb(), bearer ?? request.cookies.get(SESSION_COOKIE)?.value);
+  const user = bearer
+    ? await userFromToken(getDb(), bearer)
+    : await userFromToken(getDb(), request.cookies.get(SESSION_COOKIE)?.value, new Date(), "session");
+  if (!user) throw new AppError("UNAUTHENTICATED", "Please log in.");
+  return user;
+}
+
+/**
+ * For the routes that cost money or change who the user is: the chat, the profile and making
+ * an assistant token. Only a logged-in person may use them, never an assistant or test token.
+ */
+export async function requireLoggedInUser(request: NextRequest): Promise<User> {
+  if (request.method !== "GET") refuseOtherSites(request);
+  const token = bearerToken(request) ?? request.cookies.get(SESSION_COOKIE)?.value;
+  const user = await userFromToken(getDb(), token, new Date(), "session");
   if (!user) throw new AppError("UNAUTHENTICATED", "Please log in.");
   return user;
 }

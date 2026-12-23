@@ -23,7 +23,7 @@ function withCors(response: Response): Response {
 export async function POST(request: Request) {
   return withCors(await respond(async () => {
     const db = getDb();
-    const user = await userFromToken(db, bearerToken(request));
+    const user = await userFromToken(db, bearerToken(request), new Date(), "mcp");
     if (!user) {
       return Response.json(
         { jsonrpc: "2.0", id: null, error: { code: -32001, message: "Send a valid token: Authorization: Bearer <token>" } },

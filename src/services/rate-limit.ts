@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import { rateLimits } from "../db/schema";
 import { AppError } from "./errors";
@@ -26,4 +26,9 @@ export async function countUse(
     const seconds = Math.max(1, Math.ceil((row.resetsAt.getTime() - now.getTime()) / 1000));
     throw new AppError("RATE_LIMITED", "Too many tries. Please wait and try again.", { retry_after_seconds: seconds });
   }
+}
+
+/** Forgets a count, for example failed logins once the right password arrives. */
+export async function clearUse(db: Database, key: string): Promise<void> {
+  await db.delete(rateLimits).where(eq(rateLimits.key, key));
 }

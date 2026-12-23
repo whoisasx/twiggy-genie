@@ -42,6 +42,16 @@ describe("sign up and log in", () => {
     for (let i = 0; i < 10; i++) expect(await guess()).toBe("WRONG_LOGIN");
     expect(await guess()).toBe("RATE_LIMITED");
   });
+  it("doesn't let a stranger's wrong guesses lock the owner out", async () => {
+    await signUp(t.db, person("owner@example.com"));
+    const from = (address: string, password: string) =>
+      logIn(t.db, { email: "owner@example.com", password }, new Date(), address).then(() => "IN", (e) => e.code);
+    for (let i = 0; i < 11; i++) await from("203.0.113.9", "nope");
+    expect(await from("203.0.113.9", "correct horse")).toBe("RATE_LIMITED");
+    expect(await from("198.51.100.7", "correct horse")).toBe("IN");
+    // A correct login clears that address's count, so logging in often never locks anyone out.
+    for (let i = 0; i < 12; i++) expect(await from("198.51.100.7", "correct horse")).toBe("IN");
+  });
   it("refuses allergies it can't check, unknown cities and places outside the city", async () => {
     const refused = { code: "INVALID_INPUT" };
     await expect(signUp(t.db, { ...person("a@example.com"), allergens: ["kiwi"] })).rejects.toMatchObject(refused);
@@ -59,6 +69,23 @@ describe("tokens", () => {
     await revokeToken(t.db, token);
     expect(await userFromToken(t.db, token)).toBeNull();
     expect(await userFromToken(t.db, "twg_made_up")).toBeNull();
+  });
+  it("keeps each sort of token in its own place", async () => {
+    const { token: session } = await signUp(t.db, person("kinds@example.com"));
+    const { token: assistant } = await createTestUser(t.db, { diet: "veg", city: "Pune" });
+    expect(await userFromToken(t.db, session, new Date(), "session")).not.toBeNull();
+    expect(await userFromToken(t.db, session, new Date(), "mcp")).toBeNull();
+    expect(await userFromToken(t.db, assistant, new Date(), "mcp")).not.toBeNull();
+    expect(await userFromToken(t.db, assistant, new Date(), "session")).toBeNull();
+  });
+  it("gives a test token even when part of the profile can't be used, and says which part", async () => {
+    const odd = await createTestUser(t.db, { diet: "Vegetarian", allergens: "peanuts, sesame", city: "bangalore", budget: "450.75" });
+    expect(odd.user).toMatchObject({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 450 });
+    expect(odd.warnings.join(" ")).toContain("sesame");
+    const zero = await createTestUser(t.db, { diet: "veg", allergens: null, city: "Pune", budget: 0 });
+    expect(zero.user.budget).toBeNull();
+    expect(zero.warnings).toHaveLength(1);
+    expect((await createTestUser(t.db, { diet: "veg", city: "Pune" })).warnings).toEqual([]);
   });
   it("makes a fresh test user each time, and accepts all four contract diets", async () => {
     const ids = await Promise.all(["veg", "jain", "eggetarian", "nonveg"].map(async (diet) =>

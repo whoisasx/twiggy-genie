@@ -8,7 +8,7 @@ import { parseAllergens, parseCity, parseDiet } from "../domain/profile";
 import { ALLERGENS, CITIES, DIETS, type Allergen, type City, type Diet } from "../domain/types";
 import { AppError } from "./errors";
 import { hashPassword, passwordMatches } from "./passwords";
-import { countUse } from "./rate-limit";
+import { clearUse, countUse } from "./rate-limit";
 
 export type User = typeof users.$inferSelect;
 export type TokenKind = "session" | "mcp";
@@ -31,11 +31,13 @@ const profileInput = z.object({
 });
 const signUpInput = profileInput.extend({ email, password: z.string().min(8).max(128) });
 const logInInput = z.object({ email, password: z.string().min(1).max(128) });
+/** The contest's test harness is not ours, so this accepts the shapes a script is likely to send. */
+const wordList = z.union([z.array(z.string()), z.string().transform((text) => text.split(","))]).pipe(z.array(z.string()).max(20));
 const testUserInput = z.object({
   diet: z.string(),
-  allergens: z.array(z.string()).max(20).nullish(),
+  allergens: wordList.nullish(),
   city: z.string(),
-  budget: budget.optional(),
+  budget: z.union([z.number(), z.string().trim().regex(/^\d+(\.\d+)?$/).transform(Number)]).nullish(),
 });
 
 /** Checks outside input and turns a failure into a readable message. */
@@ -94,12 +96,19 @@ export async function replaceMcpToken(db: Database, userId: string, now = new Da
   });
 }
 
-export async function userFromToken(db: Database, token: string | null | undefined, now = new Date()): Promise<User | null> {
+/**
+ * Pass `kind` wherever only one sort of token belongs. An assistant token must not open the
+ * chat or edit the profile, and a login session is not an assistant token.
+ */
+export async function userFromToken(
+  db: Database, token: string | null | undefined, now = new Date(), kind?: TokenKind,
+): Promise<User | null> {
   if (!token) return null;
-  const [row] = await db.select({ user: users }).from(accessTokens)
+  const [row] = await db.select({ user: users, kind: accessTokens.kind }).from(accessTokens)
     .innerJoin(users, eq(users.id, accessTokens.userId))
     .where(and(eq(accessTokens.tokenHash, hashToken(token)), gt(accessTokens.expiresAt, now)));
-  return row?.user ?? null;
+  if (!row || (kind && row.kind !== kind)) return null;
+  return row.user;
 }
 
 export async function revokeToken(db: Database, token: string): Promise<void> {
@@ -128,52 +137,81 @@ export async function signUp(db: Database, input: unknown, now = new Date()) {
 
 let decoyHash: Promise<string> | undefined;
 
-export async function logIn(db: Database, input: unknown, now = new Date()) {
+/**
+ * `from` is the caller's address. Guesses are counted per email and address together, so a
+ * stranger can't lock someone else out, and a correct login clears the count.
+ */
+export async function logIn(db: Database, input: unknown, now = new Date(), from = "local") {
   const data = parseInput(logInInput, input);
-  await countUse(db, `login:${data.email}`, { max: 10, windowSeconds: 15 * 60 }, now);
+  const guesses = `login:${data.email}:${from}`;
+  await countUse(db, guesses, { max: 10, windowSeconds: 15 * 60 }, now);
   const [user] = await db.select().from(users).where(eq(users.email, data.email));
   // Do the same slow work for unknown emails, so response time doesn't reveal who has an account.
   const stored = user?.passwordHash ?? await (decoyHash ??= hashPassword(randomBytes(16).toString("hex")));
   const correct = await passwordMatches(data.password, stored);
   if (!user?.passwordHash || !correct) throw new AppError("WRONG_LOGIN", "Wrong email or password.");
+  await clearUse(db, guesses);
   return { user, ...(await issueToken(db, user.id, "session", now)) };
+}
+
+type ProfileChange = z.output<ReturnType<typeof profileInput.partial>>;
+
+/** Reads and writes the profile under a row lock, so two changes at once can't undo each other. */
+async function changeProfile(db: Database, userId: string, change: (current: User) => ProfileChange): Promise<User> {
+  return db.transaction(async (tx) => {
+    const [current] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
+    if (!current) throw new AppError("UNAUTHENTICATED", "Please log in again.");
+    const data = change(current);
+    const city = data.city === undefined ? current.city : readCity(data.city);
+    if (city !== current.city && data.address === undefined) {
+      throw new AppError("INVALID_INPUT", `Please also give your address in ${city}.`);
+    }
+    // A new address without a map location must not keep the old address's location.
+    const moved = city !== current.city || data.address !== undefined || data.location !== undefined;
+    const [user] = await tx.update(users).set({
+      diet: data.diet === undefined ? current.diet : readDiet(data.diet),
+      allergens: data.allergens === undefined ? current.allergens : readAllergens(data.allergens),
+      city,
+      address: data.address ?? current.address,
+      ...(moved ? readLocation(city, data.location) : {}),
+      budget: data.budget === undefined ? current.budget : data.budget,
+    }).where(eq(users.id, userId)).returning();
+    return user;
+  });
 }
 
 export async function updateProfile(db: Database, userId: string, input: unknown): Promise<User> {
   const data = parseInput(profileInput.partial(), input);
-  const current = await getUser(db, userId);
-  const city = data.city === undefined ? current.city : readCity(data.city);
-  if (city !== current.city && data.address === undefined) {
-    throw new AppError("INVALID_INPUT", `Please also give your address in ${city}.`);
-  }
-  // A new address without a map location must not keep the old address's location.
-  const moved = city !== current.city || data.address !== undefined || data.location !== undefined;
-  const [user] = await db.update(users).set({
-    diet: data.diet === undefined ? current.diet : readDiet(data.diet),
-    allergens: data.allergens === undefined ? current.allergens : readAllergens(data.allergens),
-    city,
-    address: data.address ?? current.address,
-    ...(moved ? readLocation(city, data.location) : {}),
-    budget: data.budget === undefined ? current.budget : data.budget,
-  }).where(eq(users.id, userId)).returning();
-  return user;
+  return changeProfile(db, userId, () => data);
 }
 
 /** Allergies mentioned in chat. This can only add, so nothing said in a chat can make the profile less safe. */
 export async function addAllergies(db: Database, userId: string, allergies: string[]): Promise<User> {
-  const user = await getUser(db, userId);
-  return updateProfile(db, userId, { allergens: [...user.allergens, ...allergies] });
+  return changeProfile(db, userId, (current) => ({ allergens: [...current.allergens, ...allergies] }));
 }
 
 /** For the contest's automated tests: a new user with the given profile, and a token for the MCP server. */
+/**
+ * For the contest's automated tests: a new user with the given profile, and a token for the MCP
+ * server. Unlike sign-up, this never refuses a profile over a detail we can't use, because a
+ * refused token would fail a whole test. What we could not use comes back in `warnings`.
+ */
 export async function createTestUser(db: Database, input: unknown, now = new Date()) {
   const data = parseInput(testUserInput, input);
   const city = readCity(data.city);
+  const warnings: string[] = [];
+  const { allergens, unknown } = parseAllergens(data.allergens ?? []);
+  if (unknown.length > 0) {
+    warnings.push(`Not checked, because the menu data has no label for them: ${unknown.join(", ")}. Checked: ${ALLERGENS.join(", ")}.`);
+  }
+  const wanted = data.budget == null ? null : Math.floor(data.budget);
+  const usable = wanted !== null && wanted >= 1 && wanted <= 100_000;
+  if (wanted !== null && !usable) warnings.push("Budget ignored: it must be between 1 and 100000 rupees.");
   const [user] = await db.insert(users).values({
-    diet: readDiet(data.diet), allergens: readAllergens(data.allergens ?? []), city,
-    address: `City centre, ${city}`, ...CITY_CENTRES[city], budget: data.budget ?? null,
+    diet: readDiet(data.diet), allergens, city,
+    address: `City centre, ${city}`, ...CITY_CENTRES[city], budget: usable ? wanted : null,
   }).returning();
-  return { user, ...(await issueToken(db, user.id, "mcp", now)) };
+  return { user, warnings, ...(await issueToken(db, user.id, "mcp", now)) };
 }
 
 /** What the browser and the AI may see. Never includes the password hash. */

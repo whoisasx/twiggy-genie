@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   return respond(async () => {
     const db = getDb();
     await countUse(db, `test-token:${clientIp(request)}`, { max: 500, windowSeconds: 60 * 60 });
-    const { token } = await createTestUser(db, await readJson(request));
-    return { token };
+    const { token, warnings } = await createTestUser(db, await readJson(request));
+    return warnings.length > 0 ? { token, warnings } : { token };
   });
 }
