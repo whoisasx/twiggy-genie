@@ -46,7 +46,7 @@ export function WelcomeBackdrop() {
   return (
     <>
       <div aria-hidden className="fixed inset-0 -z-10" style={{ background: WALL }}>
-        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className={`scene size-full ${playing ? "" : "paused"}`}>
+        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className={`scene size-full opacity-45 ${playing ? "" : "paused"}`}>
           {/* Scene one: a table laid with food, under swaying lamps. */}
           <g className="act act-a">
             <rect width="1600" height="900" fill={WALL} />
