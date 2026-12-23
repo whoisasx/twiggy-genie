@@ -213,7 +213,7 @@ npm run dev                  # http://localhost:3000
 ### Checks
 
 ```bash
-npm test                              # 381 tests, no database or API key needed
+npm test                              # 383 tests, no database or API key needed
 npm run lint
 npm run typecheck
 ```

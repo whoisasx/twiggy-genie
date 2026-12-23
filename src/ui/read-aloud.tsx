@@ -7,7 +7,13 @@ export function forSpeech(text: string): string {
   const plain = text
     .replace(/[*_`#]/g, "")
     .replace(/^\s*[-•]\s+/gm, "")
-    .replace(/₹\s?([\d,]+)/g, (_, amount: string) => `${amount.replaceAll(",", "")} rupees`)
+    .replace(/₹\s?(\d[\d,]*\d|\d)/g, (_, amount: string) => `${amount.replaceAll(",", "")} rupees`)
+    // Things a voice stumbles on or reads flat: short forms, and dashes where a speaker would simply breathe.
+    .replace(/\b(\d+)\s?mins?\b/gi, "$1 minutes")
+    .replace(/\s&\s/g, " and ")
+    .replace(/\s[–—-]\s/g, ", ")
+    .replace(/\s*\(([^)]*)\)/g, ", $1,")
+    .replace(/,\s*([.!?,])/g, "$1")
     .replace(/\s*\n+\s*/g, ". ")
     .replace(/\.\s*\./g, ".")
     .replace(/([:,;!?])\./g, "$1")
@@ -34,12 +40,26 @@ export function takeSentences(buffer: string): { sentences: string[]; rest: stri
  * The browser's voices differ a lot. The neural ones ("Natural", "Online", Google's) sound warm; the old
  * built-in ones sound like a machine. Indian English first, because the dish names are Indian.
  */
+/**
+ * How to say one sentence. A voice that keeps one speed and one height sounds like a machine, so questions lift
+ * and slow a little, happy lines are brighter and quicker, and long lines move along.
+ */
+export function toneFor(sentence: string): { rate: number; pitch: number } {
+  const words = sentence.trim();
+  if (words.endsWith("?")) return { rate: 1.04, pitch: 1.16 };
+  if (words.endsWith("!")) return { rate: 1.12, pitch: 1.2 };
+  return { rate: words.length > 90 ? 1.12 : 1.08, pitch: 1.06 };
+}
+
 export function pickVoice<V extends { name: string; lang: string }>(voices: V[], hindi: boolean): V | undefined {
   const score = (voice: V) => {
     const lang = voice.lang.replace("_", "-").toLowerCase();
     const place = hindi ? (lang === "hi-in" ? 40 : -100) : lang === "en-in" ? 40 : lang === "en-gb" ? 20 : lang.startsWith("en") ? 10 : -100;
-    const kind = /natural|neural/i.test(voice.name) ? 30 : /online|google/i.test(voice.name) ? 25 : 0;
-    const warm = /neerja|heera|swara|female|aria|sonia|libby|jenny/i.test(voice.name) ? 5 : 0;
+    // The newer voices rise and fall like a person. The old ones built into Windows and Linux read every word flat,
+    // so a natural voice with another accent is a better choice than a flat one with the right accent.
+    const kind = /natural|neural|premium|enhanced|siri/i.test(voice.name) ? 35 : /online|google/i.test(voice.name) ? 25
+      : /^microsoft|desktop|espeak/i.test(voice.name) ? -15 : 0;
+    const warm = /neerja|swara|female|aria|ava|emma|sonia|libby|jenny|samantha|isha|lekha/i.test(voice.name) ? 5 : 0;
     return place + kind + warm;
   };
   const best = [...voices].sort((a, b) => score(b) - score(a))[0];
@@ -131,8 +151,9 @@ export function useTalk(ask: { current: (text: string) => void }) {
     const voice = pickVoice(window.speechSynthesis.getVoices(), hindi);
     if (voice) saying.voice = voice;
     saying.lang = voice?.lang ?? (hindi ? "hi-IN" : "en-IN");
-    saying.rate = 1.15; // A little quicker and brighter than the browser's default, which drags.
-    saying.pitch = 1.1;
+    const tone = toneFor(words);
+    saying.rate = tone.rate;
+    saying.pitch = tone.pitch;
     const over = () => { s.saying = s.saying.filter((other) => other !== saying); maybeListen(); };
     saying.onend = over;
     saying.onerror = over;

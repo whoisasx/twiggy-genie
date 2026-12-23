@@ -206,7 +206,7 @@ export function Welcome() {
         <section className={`${wrap} py-16 text-center sm:py-20`}>
           <p className={eyebrow}>Tested, not just demoed</p>
           <p className="sign num mt-2 text-[clamp(5rem,14vw,10rem)]">282<span className="text-muted">/285</span></p>
-          <p className="mx-auto max-w-xl text-lg">test conversations ended the right way: 95 requests, run three times each, with no safety rule broken. Plus 381 automated code tests.</p>
+          <p className="mx-auto max-w-xl text-lg">test conversations ended the right way: 95 requests, run three times each, with no safety rule broken. Plus 383 automated code tests.</p>
           <div aria-hidden className="mx-auto mt-5 mb-8 h-2.5 max-w-xl overflow-hidden rounded-full bg-soft"><span className="block h-full w-[99.3%] bg-pen" /></div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {demoButton("Try the demo")}

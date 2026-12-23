@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forSpeech, pickVoice, takeSentences } from "@/ui/read-aloud";
+import { forSpeech, pickVoice, takeSentences, toneFor } from "@/ui/read-aloud";
 
 describe("replies read aloud", () => {
   it("drops markdown and says prices as words", () => {
@@ -28,5 +28,17 @@ describe("replies read aloud", () => {
     expect(pickVoice(voices, false)?.name).toBe("Microsoft Neerja Online (Natural)");
     expect(pickVoice(voices, true)?.name).toBe("Google हिन्दी");
     expect(pickVoice([{ name: "Anna", lang: "de-DE" }], false)).toBeUndefined();
+  });
+
+  it("would rather have a natural voice with another accent than a flat one with the right accent", () => {
+    const voices = [{ name: "Microsoft Heera - English (India)", lang: "en-IN" }, { name: "Google UK English Female", lang: "en-GB" }];
+    expect(pickVoice(voices, false)?.name).toBe("Google UK English Female");
+    expect(pickVoice([voices[0]], false)?.name).toBe("Microsoft Heera - English (India)");
+  });
+
+  it("lifts its voice for a question, brightens for good news, and smooths what a voice stumbles on", () => {
+    expect(toneFor("Shall I place the order?").pitch).toBeGreaterThan(toneFor("The total is 544 rupees.").pitch);
+    expect(toneFor("Great pick!").rate).toBeGreaterThan(toneFor("Shall I place the order?").rate);
+    expect(forSpeech("Chole Bhature (Regular) – ₹272, about 26 min & no dairy.")).toBe("Chole Bhature, Regular, 272 rupees, about 26 minutes and no dairy.");
   });
 });
