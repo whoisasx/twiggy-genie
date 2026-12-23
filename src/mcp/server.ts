@@ -21,17 +21,27 @@ const failure = (code: string, message: string, details: Record<string, unknown>
 });
 
 /** One server per request, tied to one user. The user comes from the token, never from tool input. */
-export function createMcpServer(db: Database, user: User): McpServer {
+export function createMcpServer(db: Database, user: User, options: { log?: boolean } = {}): McpServer {
   const server = new McpServer({ name: "twiggy", title: "Twiggy food delivery", version: "1.0.0" }, { instructions: instructions(user) });
   for (const tool of tools) {
     server.registerTool(tool.name, {
       title: tool.title, description: tool.description, inputSchema: tool.input, outputSchema: tool.output, annotations: tool.annotations,
     }, async (input: unknown): Promise<CallToolResult> => {
+      const started = Date.now();
+      // One line per call: who did what, how it ended and how long it took. Never the input, which can hold an address.
+      const record = (outcome: string) => {
+        if (options.log) console.log(JSON.stringify({ event: "tool_call", tool: tool.name, user_id: user.id, outcome, ms: Date.now() - started }));
+      };
       try {
         const result = await tool.run(db, user.id, input);
+        record("ok");
         return { structuredContent: result, content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        if (error instanceof AppError) return failure(error.code, error.message, error.details);
+        if (error instanceof AppError) {
+          record(error.code);
+          return failure(error.code, error.message, error.details);
+        }
+        record("SERVER_ERROR");
         console.error(error); // Details stay in our log. They could reveal how the database works.
         return failure("SERVER_ERROR", "Something went wrong. Please try again.");
       }

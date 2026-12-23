@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { createMcpServer } from "@/mcp/server";
 import { bearerToken, respond } from "@/server/http";
 import { userFromToken } from "@/services/accounts";
+import { AppError } from "@/services/errors";
 import { countUse } from "@/services/rate-limit";
 
 /** Any website may call this, because it accepts only a bearer token and never a cookie. */
@@ -30,8 +31,18 @@ export async function POST(request: Request) {
         { status: 401, headers: { "www-authenticate": 'Bearer realm="twiggy", error="invalid_token"' } },
       );
     }
-    await countUse(db, `mcp:${user.id}`, { max: 300, windowSeconds: 60 });
-    const server = createMcpServer(db, user);
+    try {
+      await countUse(db, `mcp:${user.id}`, { max: 300, windowSeconds: 60 });
+    } catch (error) {
+      if (!(error instanceof AppError) || error.code !== "RATE_LIMITED") throw error;
+      // In the shape MCP clients expect, with the standard header that says when to come back.
+      const wait = Number(error.details?.retry_after_seconds ?? 60);
+      return Response.json(
+        { jsonrpc: "2.0", id: null, error: { code: -32029, message: `Too many requests. Try again in ${wait} seconds.` } },
+        { status: 429, headers: { "retry-after": String(wait) } },
+      );
+    }
+    const server = createMcpServer(db, user, { log: true });
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true, maxRequestBodySize: 100_000 });
     try {
       await server.connect(transport);

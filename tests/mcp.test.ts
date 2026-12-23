@@ -76,6 +76,21 @@ describe("MCP tools", () => {
     expect(refused.failed).toBe(true);
     expect(refused.data.error).toMatchObject({ code: "BLOCKED", reasons: ["ALLERGEN"] });
   });
+  it("lists past orders, newest first, and only the user's own", async () => {
+    const { call } = await connect();
+    expect((await call("list_orders")).data.orders).toEqual([]);
+    for (const quantity of [1, 2]) {
+      const search = await call("search_restaurants", { query: "dosa" });
+      await call("add_to_cart", { dish_id: search.data.restaurants[0].matching_dishes[0].id, quantity });
+      const preview = await call("preview_order");
+      await call("place_order", { confirmation_id: preview.data.confirmation_id });
+    }
+    const listed = (await call("list_orders")).data.orders;
+    expect(listed.map((order: { items: { quantity: number }[] }) => order.items[0].quantity)).toEqual([2, 1]);
+    expect((await call("list_orders", { limit: 1 })).data.orders).toHaveLength(1);
+    const stranger = await connect();
+    expect((await stranger.call("list_orders")).data.orders).toEqual([]);
+  });
   it("asks for approval above ₹2,000 and says so in the preview", async () => {
     const { call } = await connect({ budget: 400 });
     const search = await call("search_restaurants", { query: "dosa" });

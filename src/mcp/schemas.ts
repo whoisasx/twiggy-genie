@@ -47,7 +47,8 @@ export const cartOutput = z.object({
   budget: z.int().nullable(),
   eta_minutes: z.int().nullable(),
   delivery_address: z.string(),
-  problems: z.array(z.object({ code: z.string(), message: z.string() })).describe("These block the order."),
+  problems: z.array(z.object({ code: z.enum(["ALLERGEN", "DIET", "RESTAURANT_CLOSED", "OUT_OF_AREA"]), message: z.string() }))
+    .describe("These block the order."),
   approvals_needed: z.array(approval).describe("The user must explicitly agree to each of these."),
 });
 
@@ -70,3 +71,5 @@ export const orderOutput = z.object({
   })),
   total: z.int(), delivery_address: z.string(), placed_at: z.string(), eta_minutes: z.int(), minutes_left: z.int(), can_cancel: z.boolean(),
 });
+
+export const ordersOutput = z.object({ orders: z.array(orderOutput).describe("Newest first.") });

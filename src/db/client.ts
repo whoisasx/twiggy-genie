@@ -11,6 +11,10 @@ let shared: Database | undefined;
 
 /** Connects on first use, so the build doesn't need a database. */
 export function getDb(): Database {
-  shared ??= drizzle(new Pool({ connectionString: requireSecret("DATABASE_URL"), max: 5 }), { schema });
+  // The time limits make a stuck connection or query fail with an error instead of hanging until the host gives up.
+  shared ??= drizzle(new Pool({
+    connectionString: requireSecret("DATABASE_URL"), max: 5,
+    connectionTimeoutMillis: 10_000, idleTimeoutMillis: 10_000, query_timeout: 15_000,
+  }), { schema });
   return shared;
 }
