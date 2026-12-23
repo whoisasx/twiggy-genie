@@ -1,6 +1,7 @@
 "use client";
 
-import { ALLERGENS, CITIES, type Allergen, type City, type Diet } from "../domain/types";
+import { ALLERGENS, CITIES, type Allergen, type City, type Diet, type VegType } from "../domain/types";
+import { VegMark } from "./parts";
 
 export interface ProfileForm { diet: Diet; allergens: Allergen[]; city: City; address: string; budget: number | null }
 
@@ -11,8 +12,9 @@ const ALLERGEN_NAMES: Record<Allergen, string> = {
   peanut: "Peanut", tree_nut: "Tree nuts", dairy: "Dairy", gluten: "Gluten", soy: "Soy", egg: "Egg", shellfish: "Shellfish",
 };
 
-export const inputStyle = "mt-1 block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2 font-normal text-ink";
-const chip = "flex min-h-10 cursor-pointer items-center rounded-lg border border-line px-3 has-checked:border-leaf has-checked:bg-leaf-soft has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-leaf";
+export const inputStyle = "mt-1 block min-h-11 w-full rounded-md border-[1.5px] border-ink bg-card px-3 py-2 font-normal text-ink placeholder:text-muted";
+const chip = "flex min-h-10 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line px-3.5 has-checked:border-pen has-checked:bg-pen has-checked:font-semibold has-checked:text-on-pen has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pen";
+const DIET_MARK: Record<Diet, VegType> = { veg: "veg", jain: "veg", eggetarian: "egg", nonveg: "nonveg" };
 
 export function ProfileFields({ value, onChange }: { value: ProfileForm; onChange: (value: ProfileForm) => void }) {
   const set = (change: Partial<ProfileForm>) => onChange({ ...value, ...change });
@@ -24,7 +26,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileForm; onChang
           {(Object.keys(DIET_NAMES) as Diet[]).map((diet) => (
             <label key={diet} className={chip}>
               <input type="radio" name="diet" className="sr-only" checked={value.diet === diet} onChange={() => set({ diet })} />
-              {DIET_NAMES[diet]}
+              <VegMark type={DIET_MARK[diet]} />{DIET_NAMES[diet]}
             </label>
           ))}
         </div>
@@ -40,7 +42,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileForm; onChang
             </label>
           ))}
         </div>
-        <p className="mt-2 text-sm text-muted">Genie never adds a dish labelled with these.</p>
+        <p className="mt-2 text-sm text-muted">Dishes labelled with these never reach your cart, whoever asks.</p>
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="font-semibold">City

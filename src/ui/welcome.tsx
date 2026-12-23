@@ -2,86 +2,127 @@
 
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
-import { Button } from "./parts";
+import { Composer } from "./chat-parts";
+import { FIRST_MESSAGE } from "./genie-app";
+import { Button, Dialog, Logo, Stamp, VegMark, rupees } from "./parts";
 import { EMPTY_PROFILE, ProfileFields, inputStyle } from "./profile-fields";
 
-const POINTS = [
-  ["Order by chatting", "In English or Hinglish. Genie searches, fills the cart and shows a summary."],
-  ["Rules it can’t break", "Your diet, allergies and budget are checked by the server, not left to the AI. No order without your yes."],
-  ["Works from your own AI assistant", "Connect Claude, Cursor or any MCP client and order from there, with the same rules."],
-];
-
 export function Welcome() {
-  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [mode, setMode] = useState<"signup" | "login" | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [craving, setCraving] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const isNew = mode === "signup";
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function enter(path: string, body?: unknown) {
     setBusy(true);
     setError("");
     try {
-      await api("POST", `/api/auth/${mode}`, isNew ? { email, password, ...profile } : { email, password });
+      await api("POST", path, body);
       window.location.reload();
     } catch (problem) {
+      sessionStorage.removeItem(FIRST_MESSAGE);
       setError((problem as Error).message);
       setBusy(false);
     }
   }
 
-  async function tryDemo() {
-    setBusy(true);
-    setError("");
-    try {
-      await api("POST", "/api/auth/demo");
-      window.location.reload();
-    } catch (problem) {
-      setError((problem as Error).message);
-      setBusy(false);
-    }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void enter(`/api/auth/${mode}`, isNew ? { email, password, ...profile } : { email, password });
+  }
+
+  /** Opens a throwaway account. Whatever was typed becomes its first message. */
+  function tryDemo(text: string) {
+    if (busy) return;
+    if (text.trim()) sessionStorage.setItem(FIRST_MESSAGE, text.trim());
+    void enter("/api/auth/demo");
   }
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-6xl content-center gap-10 px-5 py-10 md:grid-cols-[1fr_minmax(0,28rem)] md:items-center lg:gap-16">
-      <section>
-        <p className="font-display text-lg font-bold text-leaf">Twiggy Genie</p>
-        <h1 className="mt-4 max-w-xl font-display text-4xl font-bold leading-tight text-balance sm:text-5xl">Say what you feel like eating.</h1>
-        <p className="mt-4 max-w-md text-lg text-muted">Genie finds it nearby, keeps to your budget, diet and allergies, and orders only after you say yes.</p>
-        <p className="mt-6 w-fit max-w-md rounded-2xl rounded-bl-sm bg-leaf p-4 text-on-leaf">“Something spicy under ₹300 that gets here in 45 minutes”</p>
-        <div className="mt-6">
-          <Button onClick={tryDemo} disabled={busy} className="px-6 text-lg">Try the demo</Button>
-          <p className="mt-2 text-sm text-muted">No sign-up. You get a sample profile: vegetarian, peanut allergy, ₹500 budget, Bengaluru.</p>
+    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 sm:px-8">
+      <header className="flex items-center justify-between py-4">
+        <Logo />
+        <nav className="flex items-center gap-1">
+          <Button look="text" onClick={() => { setError(""); setMode("login"); }}>Log in</Button>
+          <Button look="quiet" onClick={() => { setError(""); setMode("signup"); }}>Sign up</Button>
+        </nav>
+      </header>
+
+      <main className="grid flex-1 content-center gap-x-12 gap-y-12 py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
+        <section>
+          <h1 className="sign text-[clamp(4rem,15vw,9.5rem)] text-balance">Bolo, kya <span className="text-pen">khaoge?</span></h1>
+          <p className="mt-5 max-w-xl text-xl leading-snug">
+            Say what you feel like eating. Genie finds it, writes up the bill, and orders <strong>only after your yes</strong>.
+          </p>
+          <div className="mt-7 max-w-xl">
+            <Composer draft={craving} setDraft={setCraving} busy={busy} onSend={tryDemo} big placeholder="Something spicy under ₹300, within 45 minutes" />
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button className="px-6 text-lg" disabled={busy} onClick={() => tryDemo(craving)}>{busy && !mode ? "Opening…" : "Try it, no sign-up"}</Button>
+              <p className="max-w-xs text-sm text-muted">You get a sample profile: vegetarian, peanut allergy, ₹500 budget, Bengaluru.</p>
+            </div>
+            {error && !mode && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}
+          </div>
+        </section>
+
+        <SampleBill />
+      </main>
+
+      <footer className="grid gap-x-10 gap-y-3 border-t-2 border-ink py-5 text-sm sm:grid-cols-3">
+        <p><strong className="block">The server checks, not the AI.</strong>Your diet, allergies and budget are rules in code. No clever sentence talks past them.</p>
+        <p><strong className="block">English, Hinglish or your voice.</strong>“Bhai do plate pav bhaji mangwa do” works.</p>
+        <p><strong className="block">Also an MCP server.</strong>Order from Claude, Cursor or your own assistant, under the same rules.</p>
+      </footer>
+
+      <Dialog title={isNew ? "Create your account" : "Log in"} open={mode !== null} onClose={() => setMode(null)}>
+        <form onSubmit={submit} className="space-y-5">
+          <label className="block font-semibold">Email
+            <input className={inputStyle} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="block font-semibold">Password
+            <input className={inputStyle} type="password" required minLength={isNew ? 8 : 1} maxLength={128}
+              autoComplete={isNew ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+            {isNew && <span className="text-sm font-normal text-muted">At least 8 characters</span>}
+          </label>
+          {isNew && <ProfileFields value={profile} onChange={setProfile} />}
+          {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
+          <Button type="submit" disabled={busy} className="w-full">{busy ? "One moment…" : isNew ? "Create account" : "Log in"}</Button>
+          <p className="text-center text-muted">
+            {isNew ? "Already have an account? " : "New here? "}
+            <Button look="text" className="min-h-10 px-0" onClick={() => { setMode(isNew ? "login" : "signup"); setError(""); }}>{isNew ? "Log in" : "Create an account"}</Button>
+          </p>
+        </form>
+      </Dialog>
+    </div>
+  );
+}
+
+/** A picture of what the visitor will get: a request and the bill Genie writes for it. Not a real order. */
+function SampleBill() {
+  return (
+    <figure aria-label="Example: a request and the bill Genie writes for it" className="mx-auto w-full max-w-sm lg:rotate-[1.5deg]">
+      <p className="ml-auto w-fit max-w-[90%] -rotate-[1.5deg] rounded-sm bg-pen px-4 py-2.5 text-on-pen shadow-stamp-sm">ek masala dosa, jo sabse accha ho</p>
+      <div className="bill mt-4 px-5 pb-5 text-ink">
+        <div className="flex items-end justify-between gap-3 border-b-2 border-pen pb-2 text-pen">
+          <p className="sign text-3xl">Sweet Corner 85</p>
+          <p className="sign text-sm tracking-widest uppercase">Bill</p>
         </div>
-        <ul className="mt-8 max-w-md space-y-3">
-          {POINTS.map(([title, text]) => (
-            <li key={title} className="border-l-2 border-turmeric pl-3"><strong className="block">{title}</strong><span className="text-muted">{text}</span></li>
-          ))}
-        </ul>
-      </section>
-      <form onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-card p-5 sm:p-6">
-        <h2 className="font-display text-2xl font-bold">{isNew ? "Create your account" : "Log in"}</h2>
-        <label className="block font-semibold">Email
-          <input className={inputStyle} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="block font-semibold">Password
-          <input className={inputStyle} type="password" required minLength={isNew ? 8 : 1} maxLength={128}
-            autoComplete={isNew ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-          {isNew && <span className="text-sm font-normal text-muted">At least 8 characters</span>}
-        </label>
-        {isNew && <ProfileFields value={profile} onChange={setProfile} />}
-        {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
-        <Button type="submit" disabled={busy} className="w-full">{busy ? "One moment…" : isNew ? "Create account" : "Log in"}</Button>
-        <p className="text-center text-muted">
-          {isNew ? "Already have an account? " : "New here? "}
-          <button type="button" className="min-h-10 font-semibold text-leaf underline" onClick={() => { setMode(isNew ? "login" : "signup"); setError(""); }}>
-            {isNew ? "Log in" : "Create an account"}
-          </button>
-        </p>
-      </form>
-    </main>
+        <div className="num ruled border-b border-rule">
+          <p className="flex gap-3 py-2"><span>1</span><span className="flex-1"><span className="mr-2 inline-block translate-y-0.5"><VegMark type="veg" /></span>Masala Dosa (Large)</span><span>{rupees(272)}</span></p>
+          <p className="flex gap-3 py-2 text-muted"><span className="invisible">1</span><span className="flex-1">Delivery and taxes</span><span>{rupees(0)}</span></p>
+        </div>
+        <p className="mt-3 flex items-baseline justify-between"><span className="sign text-xl uppercase">Total</span><span className="sign num text-5xl">{rupees(272)}</span></p>
+        <p className="mt-3">About <strong>20 min</strong>. {rupees(228)} left of a {rupees(500)} budget.</p>
+        <div className="mt-3 flex items-center gap-4">
+          <Stamp>Checked</Stamp>
+          <p className="text-sm">Against a peanut allergy. This dish lists no allergens.</p>
+        </div>
+        <p className="mt-4 rounded-md bg-pen px-4 py-2.5 text-center text-lg font-semibold text-on-pen">Place order for {rupees(272)}</p>
+      </div>
+      <figcaption className="mt-3 text-center text-sm text-muted">An example. Nothing is ordered until you press the button or say yes.</figcaption>
+    </figure>
   );
 }

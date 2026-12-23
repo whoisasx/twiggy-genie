@@ -1,0 +1,273 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import type { FoundDish, Preview, Step } from "../genie/events";
+import type { CartView } from "../services/cart";
+import { Button, Spice, Stamp, VegMark, rupees } from "./parts";
+
+/** What Genie did. One plain line while it works; afterwards one line that opens to show every step. */
+export function Steps({ steps, live }: { steps: Step[]; live: boolean }) {
+  const last = steps.at(-1);
+  if (!last) return null;
+  if (live) {
+    const now = steps.find((step) => step.state === "running") ?? last;
+    return (
+      <p className="flex items-center gap-2 text-muted">
+        <span aria-hidden className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-line border-t-pen" />
+        <span className="min-w-0 break-words">{now.label}{now.state === "running" ? "…" : ""}</span>
+      </p>
+    );
+  }
+  const failed = steps.some((step) => step.state === "failed");
+  const mark = (step: Step) => <span aria-hidden className={step.state === "failed" ? "text-danger" : "text-ok"}>{step.state === "failed" ? "✕" : "✓"}</span>;
+  if (steps.length === 1) return <p className="flex gap-2 text-sm text-muted">{mark(last)}<span className="min-w-0 break-words">{last.label}</span></p>;
+  return (
+    <details className="group text-sm text-muted">
+      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className={failed ? "text-danger" : "text-ok"}>{failed ? "!" : "✓"}</span>
+        <span className="min-w-0 break-words">{last.label}</span>
+        <span className="shrink-0 underline decoration-dotted underline-offset-4 group-open:hidden">and {steps.length - 1} more</span>
+      </summary>
+      <ol className="mt-1 space-y-1 pl-1">
+        {steps.slice(0, -1).map((step) => <li key={step.id} className="flex gap-2">{mark(step)}<span className="min-w-0 break-words">{step.label}</span></li>)}
+      </ol>
+    </details>
+  );
+}
+
+/** One honest reason to pick a dish, worked out from the numbers on screen. */
+function reasons(dishes: FoundDish[]): Map<string, string> {
+  const out = new Map<string, string>();
+  if (dishes.length < 2) return out;
+  const only = (value: (dish: FoundDish) => number, best: number) => {
+    const hits = dishes.filter((dish) => value(dish) === best);
+    return hits.length === 1 ? hits[0] : null;
+  };
+  const picks: [FoundDish | null, string][] = [
+    [only((d) => d.rating, Math.max(...dishes.map((d) => d.rating))), "Top rated"],
+    [only((d) => d.price, Math.min(...dishes.map((d) => d.price))), "Cheapest"],
+    [only((d) => d.eta_minutes, Math.min(...dishes.map((d) => d.eta_minutes))), "Fastest"],
+  ];
+  for (const [dish, why] of picks) if (dish && !out.has(dish.id)) out.set(dish.id, why);
+  return out;
+}
+
+/** Dishes from Genie's search, set like a menu board. Add puts one in the cart at once, without waiting for the AI. */
+export function FoundList({ dishes, hidden, cart, busy, said, onAdd, onQuantity }: {
+  /** Genie's reply next to this list. Dishes it names come first, so the cards match the words. */
+  dishes: FoundDish[]; hidden: number; cart: CartView; busy: boolean; said: string;
+  onAdd: (dish: FoundDish, replace: boolean) => void; onQuantity: (dishId: string, quantity: number) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const why = reasons(dishes);
+  const named = (dish: FoundDish) => (said.includes(dish.name) ? 0 : 1);
+  const sorted = [...dishes].sort((a, b) => named(a) - named(b));
+  const shown = all ? sorted : sorted.slice(0, Math.max(3, sorted.filter((dish) => named(dish) === 0).length));
+  return (
+    <section aria-label="Dishes Genie found" className="animate-rise">
+      <ul className="ruled border-y-2 border-ink">
+        {shown.map((dish) => {
+          const inCart = cart.items.find((item) => item.dish_id === dish.id);
+          const otherPlace = cart.restaurant && cart.restaurant.id !== dish.restaurant_id;
+          return (
+            <li key={dish.id} className="py-3">
+              <div className="flex items-start gap-3">
+                <span className="mt-1.5"><VegMark type={dish.veg_type} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg leading-snug font-semibold">{dish.name}</p>
+                  <p className="text-muted">{dish.restaurant}, {dish.cuisine}</p>
+                  <p className="num mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span><span aria-hidden className="text-stamp">★</span> <span className="sr-only">Rated </span>{dish.rating.toFixed(1)}</span>
+                    <span>{dish.eta_minutes} min</span>
+                    <Spice level={dish.spice_level} />
+                    {why.has(dish.id) && <span className="sign text-sm tracking-wide text-stamp uppercase">{why.get(dish.id)}</span>}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <p className="sign num text-3xl">{rupees(dish.price)}</p>
+                  {inCart ? (
+                    <div className="flex items-center rounded-md border-[1.5px] border-ink">
+                      <button type="button" disabled={busy} onClick={() => onQuantity(dish.id, inCart.quantity - 1)} aria-label={inCart.quantity === 1 ? `Remove ${dish.name}` : `One less ${dish.name}`} className="grid size-10 place-items-center text-lg hover:bg-soft disabled:opacity-45">−</button>
+                      <span className="num w-7 text-center font-semibold" aria-label={`Quantity ${inCart.quantity}`}>{inCart.quantity}</span>
+                      <button type="button" disabled={busy || inCart.quantity >= 50} onClick={() => onQuantity(dish.id, inCart.quantity + 1)} aria-label={`One more ${dish.name}`} className="grid size-10 place-items-center text-lg hover:bg-soft disabled:opacity-45">+</button>
+                    </div>
+                  ) : (
+                    <Button look="quiet" disabled={busy} aria-label={`Add ${dish.name}`} className="min-w-20" onClick={() => (otherPlace ? setAsking(dish.id) : onAdd(dish, false))}>Add</Button>
+                  )}
+                </div>
+              </div>
+              {asking === dish.id && otherPlace && (
+                <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-soft p-2">
+                  <span className="mr-auto">Your cart has food from {cart.restaurant?.name}. Start a new cart?</span>
+                  <Button look="quiet" disabled={busy} onClick={() => { setAsking(null); onAdd(dish, true); }}>Yes, replace it</Button>
+                  <Button look="text" onClick={() => setAsking(null)}>Keep it</Button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
+        {hidden > 0 ? <p>{hidden} {hidden === 1 ? "dish" : "dishes"} left out for your diet or allergies.</p> : <span />}
+        {dishes.length > shown.length && <Button look="text" className="min-h-9 px-0" onClick={() => setAll(true)}>Show {dishes.length - shown.length} more</Button>}
+      </div>
+    </section>
+  );
+}
+
+/** How much of the budget an amount uses. */
+export function BudgetMeter({ total, budget }: { total: number; budget: number }) {
+  const over = total > budget;
+  return (
+    <div>
+      <div className="h-2 overflow-hidden rounded-full bg-soft" role="img" aria-label={`${rupees(total)} of your ${rupees(budget)} budget`}>
+        <div className={`h-full rounded-full ${over ? "bg-danger" : "bg-pen"}`} style={{ width: `${Math.min(100, (total / budget) * 100)}%` }} />
+      </div>
+      <p className={`num mt-1 text-sm ${over ? "font-semibold text-danger" : "text-muted"}`}>
+        {over ? `${rupees(total - budget)} over your ${rupees(budget)} budget` : `${rupees(budget - total)} left of your ${rupees(budget)} budget`}
+      </p>
+    </div>
+  );
+}
+
+/** Seconds until a time, null once it has passed, undefined before the first tick. */
+function useSecondsLeft(until: string): number | null | undefined {
+  const [left, setLeft] = useState<number>();
+  useEffect(() => {
+    const tick = () => setLeft(Math.floor((new Date(until).getTime() - Date.now()) / 1000));
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 1000);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, [until]);
+  return left === undefined ? undefined : left > 0 ? left : null;
+}
+
+/** The order summary, written as a page from a bill book. Nothing is ordered until its button is pressed or the user says yes. */
+export function Bill({ preview, allergens, busy, onYes, onChange }: {
+  preview: Preview; allergens: string[]; busy: boolean; onYes: (text: string) => void; onChange: () => void;
+}) {
+  const approvals = preview.approvals_needed.map((approval) => approval.message);
+  const left = useSecondsLeft(preview.expires_at);
+  const inFood = [...new Set(preview.items.flatMap((item) => item.allergens))];
+  const words = (list: string[]) => list.join(", ").replaceAll("_", " ");
+  return (
+    <section aria-label="Order summary" className="bill animate-rise max-w-md px-5 pb-5 text-ink">
+      <div className="flex items-end justify-between gap-3 border-b-2 border-pen pb-2 text-pen">
+        <h3 className="sign text-3xl">{preview.restaurant?.name}</h3>
+        <p className="sign shrink-0 text-sm tracking-widest uppercase">Bill</p>
+      </div>
+      <table className="num w-full">
+        <thead>
+          <tr className="text-left text-xs tracking-wider text-muted uppercase">
+            <th scope="col" className="w-10 py-1.5 font-medium">Qty</th><th scope="col" className="py-1.5 font-medium">Item</th><th scope="col" className="py-1.5 text-right font-medium">Amount</th>
+          </tr>
+        </thead>
+        <tbody className="ruled border-y border-rule">
+          {preview.items.map((item) => (
+            <tr key={item.dish_id} className="align-top">
+              <td className="py-2">{item.quantity}</td>
+              <td className="py-2 pr-2"><span className="mr-2 inline-block translate-y-0.5"><VegMark type={item.veg_type} /></span>{item.name}</td>
+              <td className="py-2 text-right">{rupees(item.line_total)}</td>
+            </tr>
+          ))}
+          <tr className="text-muted"><td /><td className="py-2">Delivery and taxes</td><td className="py-2 text-right">{rupees(0)}</td></tr>
+        </tbody>
+      </table>
+      <p className="mt-3 flex items-baseline justify-between gap-3">
+        <span className="sign text-xl uppercase">Total</span>
+        <span className="sign num text-5xl">{rupees(preview.total)}</span>
+      </p>
+      {preview.budget !== null && <div className="mt-2"><BudgetMeter total={preview.total} budget={preview.budget} /></div>}
+      <p className="mt-4">About <strong>{preview.eta_minutes} min</strong> to {preview.delivery_address}.</p>
+      <div className="mt-3 flex items-center gap-4">
+        <Stamp>Checked</Stamp>
+        <p className="text-sm">
+          {allergens.length > 0 ? `Against your allergies: ${words(allergens)}. ` : "No allergies in your profile. "}
+          {inFood.length > 0 ? `These dishes list ${words(inFood)}. ` : "These dishes list no allergens. "}
+          <span className="text-muted">Labels only: a kitchen can’t promise there are no traces.</span>
+        </p>
+      </div>
+      {approvals.map((message) => (
+        <p key={message} className="mt-3 border-l-4 border-stamp bg-soft px-3 py-2 font-semibold">{message} Genie will ask you once more before ordering.</p>
+      ))}
+      {left === null ? (
+        <div className="mt-5">
+          <p className="font-semibold">This bill is more than 10 minutes old, so it can’t be ordered.</p>
+          <Button look="quiet" className="mt-2" disabled={busy} onClick={() => onYes("Please show me the order summary again")}>Write a fresh bill</Button>
+        </div>
+      ) : (
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button className="w-full text-lg sm:w-auto" disabled={busy}
+            onClick={() => onYes(approvals.length > 0 ? `Yes, place the order. I agree to this: ${approvals.join(" ")}` : "Yes, place the order.")}>
+            {approvals.length > 0 ? `Agree and order for ${rupees(preview.total)}` : `Place order for ${rupees(preview.total)}`}
+          </Button>
+          <Button look="text" className="px-0" disabled={busy} onClick={onChange}>Change something</Button>
+          {left !== undefined && left <= 120 && <span className="num w-full text-sm text-danger">Order within {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}, or ask for a fresh bill.</span>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The part of the browser's speech recognition that we use. It is not in TypeScript's own list yet. */
+interface Listener {
+  lang: string; interimResults: boolean;
+  onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+  onend: () => void; onerror: () => void;
+  start(): void; stop(): void;
+}
+
+/** Speak instead of typing. The words land in the box, so the user still reads and sends them. */
+function useVoice(onWords: (text: string) => void) {
+  // Asked this way so the server, which has no microphone, renders no button and the page still matches.
+  const supported = useSyncExternalStore(() => () => {}, () => "webkitSpeechRecognition" in window || "SpeechRecognition" in window, () => false);
+  const [listening, setListening] = useState(false);
+  const listener = useRef<Listener | null>(null);
+  const toggle = () => {
+    if (listening) return listener.current?.stop();
+    const scope = window as unknown as Record<string, new () => Listener>;
+    const heard = new (scope.SpeechRecognition ?? scope.webkitSpeechRecognition)();
+    heard.lang = "en-IN"; // Indian English, which also copes with Hinglish food names.
+    heard.interimResults = true;
+    heard.onresult = (event) => onWords(Array.from(event.results, (result) => result[0].transcript).join(" "));
+    heard.onend = heard.onerror = () => setListening(false);
+    listener.current = heard;
+    setListening(true);
+    heard.start();
+  };
+  return { supported, listening, toggle };
+}
+
+/** The text box: the heaviest thing on the screen, with the mic and send inside it. */
+export function Composer({ draft, setDraft, busy, onSend, placeholder, inputRef, big = false }: {
+  draft: string; setDraft: (text: string) => void; busy: boolean; onSend: (text: string) => void; placeholder: string;
+  inputRef?: RefObject<HTMLTextAreaElement | null>; big?: boolean;
+}) {
+  const voice = useVoice(setDraft);
+  const submit = (event: FormEvent) => { event.preventDefault(); onSend(draft); };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      onSend(draft);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="flex items-end gap-1 rounded-lg border-2 border-ink bg-card p-1.5 shadow-stamp focus-within:border-pen">
+      <textarea ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} rows={1} maxLength={1000} aria-label="Message to Genie"
+        placeholder={voice.listening ? "Listening…" : placeholder}
+        className={`field-sizing-content max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 outline-none placeholder:text-muted ${big ? "text-lg" : ""}`} />
+      {voice.supported && (
+        <button type="button" onClick={voice.toggle} aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Speak your order"}
+          title={voice.listening ? "Stop listening" : "Speak your order"} className={`grid size-11 shrink-0 place-items-center rounded-md hover:bg-soft ${voice.listening ? "animate-pulse bg-soft text-danger" : ""}`}>
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        </button>
+      )}
+      <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" title="Send" className="grid size-11 shrink-0 place-items-center rounded-md bg-pen text-on-pen transition disabled:opacity-35">
+        <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+      </button>
+    </form>
+  );
+}

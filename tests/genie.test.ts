@@ -4,6 +4,7 @@ import { orders } from "@/db/schema";
 import { GenieStopped, looksLikeNotYes, runTurn, type Model } from "@/genie/agent";
 import { connectGenie } from "@/genie/connect";
 import { buildContext } from "@/genie/context";
+import { finishEvents } from "@/genie/describe";
 import { applyEvent, type ChatItem, type GenieEvent } from "@/genie/events";
 import { toChatItems } from "@/genie/history";
 import { addAllergies, createTestUser, getUser } from "@/services/accounts";
@@ -216,5 +217,41 @@ describe("saved chat", () => {
     const later = await startReply(t.db, user.id, hours(7));
     expect(later.id).not.toBe(id);
     expect(later.history).toEqual([]);
+  });
+});
+
+describe("dish cards in the chat", () => {
+  const dish = (id: string) => ({ id, name: `Dish ${id}`, price: 100, veg_type: "veg" as const, spice_level: 2, rating: 4.5, eta_minutes: 20, restaurant_id: "R1", restaurant: "Place", cuisine: "South Indian" });
+  const step = (id: string) => ({ type: "step" as const, id, label: id, state: "ok" as const });
+
+  it("keeps one list per reply and drops it once Genie has filled the cart itself", () => {
+    let items = [
+      { type: "user" as const, text: "dosa" }, step("a"),
+      { type: "found" as const, dishes: [dish("D1")], hidden: 2 }, step("b"),
+      { type: "found" as const, dishes: [dish("D2")], hidden: 0 },
+    ].reduce(applyEvent, [] as ChatItem[]);
+    expect(items.map((item) => item.kind)).toEqual(["user", "steps", "found"]);
+    expect(items[1]).toMatchObject({ steps: [{ id: "a" }, { id: "b" }] });
+    expect(items[2]).toMatchObject({ dishes: [{ id: "D2" }] });
+
+    items = applyEvent(items, { type: "cart", cart: {} as never });
+    expect(items.map((item) => item.kind)).toEqual(["user", "steps"]);
+  });
+
+  it("leaves the list of an earlier reply alone", () => {
+    const items = [
+      { type: "user" as const, text: "dosa" }, { type: "found" as const, dishes: [dish("D1")], hidden: 0 }, { type: "text" as const, delta: "Which one?" },
+      { type: "user" as const, text: "the first" }, { type: "cart" as const, cart: {} as never },
+    ].reduce(applyEvent, [] as ChatItem[]);
+    expect(items.map((item) => item.kind)).toEqual(["user", "found", "genie", "user"]);
+  });
+
+  it("turns a search result into cards, at most two from one restaurant", () => {
+    const place = (id: string) => ({ id, name: `Place ${id}`, cuisine: "Chaat", matching_dishes: [dish(`${id}a`), dish(`${id}b`), dish(`${id}c`)] });
+    const events = finishEvents("t1", "search_restaurants", { query: "chaat" }, false, { restaurants: [place("R1"), place("R2")], total_restaurants: 2, hidden_dishes: 3 });
+    const found = events.find((event) => event.type === "found");
+    expect(found).toMatchObject({ hidden: 3 });
+    expect(found?.type === "found" && found.dishes.map((d) => d.id)).toEqual(["R1a", "R1b", "R2a", "R2b"]);
+    expect(finishEvents("t2", "search_restaurants", {}, false, { restaurants: [], total_restaurants: 0, hidden_dishes: 0 }).some((event) => event.type === "found")).toBe(false);
   });
 });

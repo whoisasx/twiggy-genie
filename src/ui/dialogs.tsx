@@ -52,7 +52,7 @@ export function ConnectAssistant() {
       {setup ? (
         <>
           <p className="font-semibold">Paste this into your assistant’s MCP settings:</p>
-          <pre className="overflow-x-auto rounded-lg bg-paper p-3 text-sm">{setup}</pre>
+          <pre className="overflow-x-auto rounded-md border-[1.5px] border-ink bg-soft p-3 text-sm">{setup}</pre>
           <p className="text-sm text-muted">The token works like a password for ordering. It is shown only once.</p>
           <Button className="w-full" onClick={() => navigator.clipboard.writeText(setup).then(() => setNote("Copied"), () => setNote("Couldn’t copy. Please select the text."))}>Copy settings</Button>
         </>

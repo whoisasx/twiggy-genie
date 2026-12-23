@@ -13,7 +13,7 @@ import { Welcome } from "@/ui/welcome";
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="p-8 text-muted">Opening Twiggy…</p>}>
+    <Suspense fallback={<p className="sign grid min-h-dvh place-items-center text-4xl text-pen">Opening the shop…</p>}>
       <Home />
     </Suspense>
   );

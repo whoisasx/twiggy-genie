@@ -5,17 +5,59 @@ import type { VegType } from "../domain/types";
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
-export function Button({ look = "main", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: "main" | "quiet" }) {
-  const style = look === "main" ? "bg-leaf text-on-leaf hover:opacity-90" : "border border-line bg-card text-ink hover:bg-leaf-soft";
-  return <button type="button" {...props} className={`min-h-11 rounded-lg px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${style} ${className}`} />;
+type Look = "main" | "quiet" | "text";
+const LOOKS: Record<Look, string> = {
+  // The one loud action on a screen: blue ink with a hard shadow, like a stamped label.
+  main: "bg-pen text-on-pen shadow-stamp-sm hover:-translate-y-px active:translate-x-0.5 active:translate-y-0.5 active:shadow-none",
+  quiet: "border-[1.5px] border-ink text-ink hover:bg-soft",
+  text: "text-pen underline decoration-2 underline-offset-4 hover:decoration-stamp",
+};
+
+export function Button({ look = "main", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: Look }) {
+  return <button type="button" {...props} className={`min-h-11 rounded-md px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none ${LOOKS[look]} ${className}`} />;
 }
 
-/** The green, yellow or brown mark printed on food packets in India. */
-export function VegMark({ type }: { type: VegType }) {
-  const [colour, name] = type === "veg" ? ["#1a8f3c", "Veg"] : type === "egg" ? ["#c98a00", "Contains egg"] : ["#a3401c", "Non-veg"];
+/** The mark printed on food packets in India: a green dot for veg, a brown triangle for non-veg. Egg gets the yellow dot shops use. */
+export function VegMark({ type, big = false }: { type: VegType; big?: boolean }) {
+  const [colour, name] = type === "veg" ? ["#1a8f3c", "Veg"] : type === "egg" ? ["#c98a00", "Contains egg"] : ["#8c3a1a", "Non-veg"];
   return (
-    <span role="img" aria-label={name} title={name} className="mt-1 inline-grid size-3.5 shrink-0 place-items-center border-[1.5px] bg-white" style={{ borderColor: colour }}>
-      <span className="size-1.5 rounded-full" style={{ background: colour }} />
+    <span role="img" aria-label={name} title={name} className={`inline-grid shrink-0 place-items-center border-[1.5px] bg-white ${big ? "size-5" : "size-3.5"}`} style={{ borderColor: colour }}>
+      {type === "nonveg"
+        ? <svg aria-hidden viewBox="0 0 10 10" className={big ? "size-3" : "size-2"}><path d="M5 1.2 9.2 8.6H.8Z" fill={colour} /></svg>
+        : <span className={`rounded-full ${big ? "size-2.5" : "size-1.5"}`} style={{ background: colour }} />}
+    </span>
+  );
+}
+
+/** The brand: the veg mark every Indian shopper knows, with a genie's wisp rising from the dot. */
+export function Logo({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <svg aria-hidden viewBox="0 0 28 28" className="size-7">
+        <rect x="2" y="2" width="24" height="24" fill="var(--card)" stroke="var(--pen)" strokeWidth="2.5" />
+        <circle cx="14" cy="17" r="4.5" fill="var(--stamp)" />
+        <path d="M14 12c-3-3 3-4 0-7.5" fill="none" stroke="var(--stamp)" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      <span className="sign text-2xl">twiggy</span>
+    </span>
+  );
+}
+
+/** Spice from 0 to 5, as filled chillies' worth of dots. */
+export function Spice({ level }: { level: number }) {
+  if (level <= 0) return null;
+  return (
+    <span role="img" aria-label={`Spice ${level} of 5`} title={`Spice ${level} of 5`} className="inline-flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-2.5 w-1 rounded-full ${n <= level ? "bg-stamp" : "bg-line"}`} />)}
+    </span>
+  );
+}
+
+/** A red rubber stamp, slightly crooked, as on a paid bill. */
+export function Stamp({ children, thump = false }: { children: ReactNode; thump?: boolean }) {
+  return (
+    <span className={`sign inline-block -rotate-[9deg] rounded-sm border-[3px] border-double border-stamp px-2 py-1 text-sm uppercase tracking-wider text-stamp ${thump ? "animate-thump" : ""}`}>
+      {children}
     </span>
   );
 }
@@ -28,10 +70,11 @@ export function Dialog({ title, open, onClose, children }: { title: string; open
     if (!open && dialog?.open) dialog.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} aria-label={title} className="max-h-[90dvh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-card p-5 text-ink">
+    <dialog ref={ref} onClose={onClose} aria-label={title} className="sheet max-h-[90dvh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-card p-5 text-ink shadow-2xl">
       <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 className="font-display text-xl font-bold">{title}</h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 place-items-center rounded-lg text-xl hover:bg-leaf-soft">×</button>
+        {/* The heading takes the first focus, so no button opens with a ring around it. */}
+        <h2 tabIndex={-1} autoFocus className="sign text-3xl outline-none">{title}</h2>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 place-items-center rounded-md text-2xl hover:bg-soft">×</button>
       </div>
       {open && children}
     </dialog>
@@ -58,7 +101,7 @@ export function RichText({ text }: { text: string }) {
   return (
     <div className="space-y-2 break-words">
       {blocks.filter((block) => block.lines.length > 0).map((block, i) => block.list
-        ? <ul key={i} className="list-disc space-y-1 pl-5">{block.lines.map((line, j) => <li key={j}>{bold(line)}</li>)}</ul>
+        ? <ul key={i} className="list-disc space-y-1 pl-5 marker:text-stamp">{block.lines.map((line, j) => <li key={j}>{bold(line)}</li>)}</ul>
         : <p key={i} className="whitespace-pre-line">{block.lines.map((line, j) => <span key={j}>{j > 0 && "\n"}{bold(line)}</span>)}</p>)}
     </div>
   );

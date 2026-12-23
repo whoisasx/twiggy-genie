@@ -1,31 +1,38 @@
 @import "tailwindcss";
 
+/* The look: a page from a shop's bill book. Pink duplicate paper, blue ballpoint ink, one red rubber stamp. */
 :root {
   color-scheme: light dark;
-  --paper: #f4f7f3;
+  --paper: #f6c9cf;
   --card: #ffffff;
-  --ink: #17211b;
-  --muted: #56645b;
-  --line: #dbe3dc;
-  --leaf: #0d5c3f;
-  --on-leaf: #ffffff;
-  --leaf-soft: #e3efe7;
-  --turmeric: #f3b51b;
-  --danger: #ab2219;
+  --ink: #1f2a5a;
+  --muted: #4d5682;
+  --line: #d98c98;
+  --rule: #b9c2ea;
+  --soft: #fbe4e7;
+  --pen: #1f3fa8;
+  --on-pen: #ffffff;
+  --stamp: #c4161c;
+  --danger: #a81218;
+  --ok: #1a7a37;
+  --shadow: #1f2a5a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0f1411;
-    --card: #18201b;
-    --ink: #e8eee9;
-    --muted: #a0aea4;
-    --line: #2b372f;
-    --leaf: #54b88d;
-    --on-leaf: #07140d;
-    --leaf-soft: #1d2f26;
-    --turmeric: #f3b51b;
-    --danger: #ff9488;
+    --paper: #1c2550;
+    --card: #27326a;
+    --ink: #f7dde1;
+    --muted: #bdc3e6;
+    --line: #46528f;
+    --rule: #46528f;
+    --soft: #323e7d;
+    --pen: #f6a9b5;
+    --on-pen: #1c2550;
+    --stamp: #ffd166;
+    --danger: #ff9a9a;
+    --ok: #7fdc9a;
+    --shadow: #0d1330;
   }
 }
 
@@ -35,24 +42,71 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-leaf: var(--leaf);
-  --color-on-leaf: var(--on-leaf);
-  --color-leaf-soft: var(--leaf-soft);
-  --color-turmeric: var(--turmeric);
+  --color-soft: var(--soft);
+  --color-rule: var(--rule);
+  --color-pen: var(--pen);
+  --color-on-pen: var(--on-pen);
+  --color-stamp: var(--stamp);
   --color-danger: var(--danger);
-  --font-sans: var(--font-body);
-  --font-display: var(--font-heading);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-anek);
+  --shadow-stamp: 3px 3px 0 var(--shadow);
+  --shadow-stamp-sm: 2px 2px 0 var(--shadow);
+  --animate-rise: rise 0.28s ease-out both;
+  --animate-steam: steam 2.4s ease-in-out infinite;
+  --animate-thump: thump 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes thump {
+    from { opacity: 0; transform: rotate(-9deg) scale(1.9); }
+    to { opacity: 1; transform: rotate(-9deg) scale(1); }
+  }
+  @keyframes steam {
+    0%, 100% { opacity: 0.25; transform: translateY(2px); }
+    50% { opacity: 1; transform: translateY(-2px); }
+  }
 }
 
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-body), system-ui, sans-serif;
+  font-family: var(--font-anek), system-ui, sans-serif;
 }
 
-:focus-visible {
-  outline: 2px solid var(--leaf);
-  outline-offset: 2px;
+/* Headings: the narrow, heavy lettering of a painted shop sign. */
+.sign {
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A page torn from the book: a perforated top edge, then ruled lines. */
+.bill {
+  --hole: 5px;
+  background: var(--card);
+  filter: drop-shadow(0 8px 18px rgb(16 20 48 / 0.18));
+  mask: radial-gradient(circle at 50% 0, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) top left / calc(4 * var(--hole)) 100% repeat-x;
+  padding-top: calc(var(--hole) + 0.75rem);
+}
+
+.ruled > * + * {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+/* In the base layer, so one element can opt out with a utility class when its frame already shows the focus. */
+@layer base {
+  :focus-visible {
+    outline: 2.5px solid var(--pen);
+    outline-offset: 2px;
+  }
 }
 
 dialog {
@@ -60,7 +114,29 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: rgb(16 20 48 / 0.6);
+}
+
+/* On a phone a dialog rises from the bottom edge, within reach of a thumb. */
+@media (max-width: 639px) {
+  dialog.sheet {
+    margin: auto 0 0;
+    width: 100vw;
+    max-width: 100vw;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+}
+
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position: calc(100% - 1.05rem) 50%, calc(100% - 0.7rem) 50%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+
+input[type="number"] {
+  appearance: textfield;
 }
 
 @media (prefers-reduced-motion: reduce) {

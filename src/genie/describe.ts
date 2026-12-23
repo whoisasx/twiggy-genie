@@ -1,4 +1,4 @@
-import type { GenieEvent, Preview } from "./events";
+import type { FoundDish, GenieEvent, Preview } from "./events";
 import type { CartView } from "../services/cart";
 import type { OrderView } from "../services/orders";
 
@@ -32,6 +32,16 @@ function label(name: string, input: any, result?: any): string {
   }
 }
 
+/** Up to six dishes from a search, best first, at most two from one restaurant so the cards show a real choice. */
+function foundDishes(result: any): FoundDish[] {
+  const card = (dish: any, place: any): FoundDish => ({
+    id: dish.id, name: dish.name, price: dish.price, veg_type: dish.veg_type, spice_level: dish.spice_level, rating: dish.rating,
+    eta_minutes: dish.eta_minutes, restaurant_id: place.id, restaurant: place.name, cuisine: place.cuisine,
+  });
+  const found: FoundDish[] = (result?.restaurants ?? []).flatMap((place: any) => (place.matching_dishes ?? []).slice(0, 2).map((dish: any) => card(dish, place)));
+  return found.slice(0, 6);
+}
+
 export function startEvent(id: string, name: string, input: unknown): GenieEvent {
   return { type: "step", id, label: label(name, input), state: "running" };
 }
@@ -42,6 +52,10 @@ export function finishEvents(id: string, name: string, input: unknown, failed: b
     return [{ type: "step", id, label: `${label(name, input)}: ${result?.error?.message ?? "didn't work"}`, state: "failed" }];
   }
   const events: GenieEvent[] = [{ type: "step", id, label: label(name, input, result), state: "ok" }];
+  if (name === "search_restaurants") {
+    const dishes = foundDishes(result);
+    if (dishes.length > 0) events.push({ type: "found", dishes, hidden: result?.hidden_dishes ?? 0 });
+  }
   if (name === "preview_order") events.push({ type: "preview", preview: result as Preview }, { type: "cart", cart: result as CartView });
   if (["add_to_cart", "update_cart", "view_cart"].includes(name)) events.push({ type: "cart", cart: result as CartView });
   if (["place_order", "cancel_order"].includes(name)) events.push({ type: "order", order: result as OrderView });
