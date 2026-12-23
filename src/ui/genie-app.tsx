@@ -13,6 +13,7 @@ import { ConnectAssistant, ProfileEditor } from "./dialogs";
 import { OrderCard } from "./order-card";
 import { Button, Dialog, Logo, RichText, ThemeButton, rupees } from "./parts";
 import type { ProfileForm } from "./profile-fields";
+import { ReadAloudButton, useReadAloud } from "./read-aloud";
 
 const ANY_TIME = ["Something spicy under ₹300, within 45 minutes", "Kuch meetha khana hai"];
 
@@ -103,8 +104,11 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
     setItems((all) => applyEvent(all, event));
   }
 
+  const aloud = useReadAloud();
+
   async function send(text: string) {
     if (busy || !text.trim()) return;
+    aloud.stop();
     setBusy(true);
     setDraft("");
     setOpen(null);
@@ -125,7 +129,10 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
       showProblem(problem);
     }
     if (failed) setRetry(text.trim());
-    else setSpoken(reply.replaceAll("*", "")); // Read out by screen readers once, when the reply is complete.
+    else {
+      setSpoken(reply.replaceAll("*", "")); // Read out by screen readers once, when the reply is complete.
+      aloud.say(reply);
+    }
     setBusy(false);
   }
 
@@ -222,6 +229,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
             <span className="hidden sm:inline">New chat</span>
           </button>
         )}
+        <ReadAloudButton voice={aloud} />
         <ThemeButton />
         <div className="relative">
           <button type="button" aria-label="Menu" aria-expanded={open === "menu"} onClick={() => setOpen(open === "menu" ? null : "menu")}
