@@ -95,7 +95,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
       showProblem(problem);
     }
     if (failed) setRetry(text.trim());
-    else setSpoken(reply); // Read out by screen readers once, when the reply is complete.
+    else setSpoken(reply.replaceAll("*", "")); // Read out by screen readers once, when the reply is complete.
     setBusy(false);
   }
 
