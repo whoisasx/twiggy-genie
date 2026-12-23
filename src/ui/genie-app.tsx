@@ -10,7 +10,7 @@ import { CartPanel } from "./cart-panel";
 import { Bill, Composer, FoundList, Steps } from "./chat-parts";
 import { ConnectAssistant, ProfileEditor } from "./dialogs";
 import { OrderCard } from "./order-card";
-import { Button, Dialog, Logo, RichText, rupees } from "./parts";
+import { Button, Dialog, Logo, RichText, ThemeButton, rupees } from "./parts";
 import type { ProfileForm } from "./profile-fields";
 
 const ANY_TIME = ["Something spicy under ₹300, within 45 minutes", "Kuch meetha khana hai"];
@@ -198,6 +198,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
           <span className="truncate"><span className="text-muted">Delivering to </span><span className="font-semibold">{profile.address}, {profile.city}</span></span>
         </button>
         <Button look="quiet" disabled={locked || fresh} onClick={() => change(async () => { await api("POST", "/api/chat/new"); setItems([]); })}>New chat</Button>
+        <ThemeButton />
         <div className="relative">
           <button type="button" aria-label="Menu" aria-expanded={open === "menu"} onClick={() => setOpen(open === "menu" ? null : "menu")} className="grid size-11 place-items-center rounded-md hover:bg-soft">
             <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>

@@ -19,9 +19,13 @@ export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme
   interactiveWidget: "resizes-content", // On Android the page shrinks above the keyboard, so the text box stays in view.
 };
 
+// Runs before the page paints, so a saved theme never flashes the other one first.
+const pickTheme = `try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${anek.variable} antialiased`}>
+    <html lang="en" className={`${anek.variable} antialiased`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: pickTheme }} /></head>
       <body>{children}</body>
     </html>
   );

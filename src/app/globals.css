@@ -18,8 +18,28 @@
   --shadow: #14351f;
 }
 
+/* Dark colours. The theme button sets data-theme on <html>; without it the device setting decides. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #12261a;
+  --card: #1b3525;
+  --ink: #f6e9a8;
+  --muted: #b9c9a6;
+  --line: #3a5a43;
+  --rule: #3a5a43;
+  --soft: #24452f;
+  --pen: #f2d24b;
+  --on-pen: #12261a;
+  --stamp: #ff8a7a;
+  --danger: #ff9a9a;
+  --ok: #7fdc9a;
+  --shadow: #08130d;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --paper: #12261a;
     --card: #1b3525;
     --ink: #f6e9a8;
@@ -35,6 +55,8 @@
     --shadow: #08130d;
   }
 }
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-paper: var(--paper);

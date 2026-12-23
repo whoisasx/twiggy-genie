@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Composer } from "./chat-parts";
 import { FIRST_MESSAGE } from "./genie-app";
-import { Button, Dialog, Logo, Stamp, VegMark, rupees } from "./parts";
+import { Button, Dialog, Logo, Stamp, ThemeButton, VegMark, rupees } from "./parts";
 import { WelcomeBackdrop } from "./welcome-backdrop";
 import { EMPTY_PROFILE, ProfileFields, inputStyle } from "./profile-fields";
 
@@ -52,6 +52,7 @@ export function Welcome() {
       <header className="mt-3 flex items-center justify-between bg-paper px-4 py-2 shadow-stamp-sm">
         <Logo />
         <nav className="flex items-center gap-1">
+          <ThemeButton />
           <Button look="text" onClick={() => { setError(""); setMode("login"); }}>Log in</Button>
           <Button look="quiet" onClick={() => { setError(""); setMode("signup"); }}>Sign up</Button>
         </nav>
