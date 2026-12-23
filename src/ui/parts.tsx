@@ -115,8 +115,8 @@ export function ThemeButton({ className = "" }: { className?: string }) {
     try { localStorage.setItem("theme", next); } catch { /* Private browsing: the choice lasts for this visit only. */ }
   };
   return (
-    <button type="button" onClick={flip} aria-label="Switch between light and dark colours" title="Light or dark" className={`grid size-11 place-items-center rounded-md hover:bg-soft ${className}`}>
-      <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <button type="button" onClick={flip} aria-label="Switch between light and dark colours" title="Light or dark" className={`grid size-9 place-items-center rounded-full text-muted transition hover:bg-soft hover:text-ink ${className}`}>
+      <svg aria-hidden viewBox="0 0 24 24" className="size-[1.125rem]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path className="dark:hidden" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
         <g className="hidden dark:block"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></g>
       </svg>

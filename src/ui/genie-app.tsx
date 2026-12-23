@@ -196,27 +196,55 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
     </>
   );
 
-  const menuItem = "flex min-h-11 w-full items-center rounded-md px-3 text-left font-semibold hover:bg-soft disabled:opacity-40";
+  const menuItem = "flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-left text-sm font-semibold hover:bg-soft disabled:opacity-40";
+  const icon = "size-[1.125rem]";
+  const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
   return (
     <div className={`mx-auto grid h-dvh max-w-7xl grid-rows-[auto_1fr] ${hasSide ? "lg:grid-cols-[1fr_24rem]" : ""}`}>
-      <header className="flex flex-wrap items-center gap-x-2 border-b-2 border-ink px-3 py-2 sm:px-5 lg:col-span-2">
+      <header className="flex flex-wrap items-center gap-x-1 border-b border-line px-3 py-2 sm:px-5 lg:col-span-2">
         <h1 className="mr-auto"><Logo /><span className="sr-only"> Genie</span></h1>
-        <button type="button" onClick={() => setOpen("profile")} className="hidden min-h-11 max-w-64 items-center gap-1.5 rounded-md px-2 text-left text-sm leading-tight hover:bg-soft sm:flex" title="Change your address, diet, allergies or budget">
-          <span className="truncate"><span className="text-muted">Delivering to </span><span className="font-semibold">{profile.address}, {profile.city}</span></span>
+        <button type="button" onClick={() => setOpen("profile")} className="mr-1 hidden h-9 max-w-64 items-center gap-1.5 rounded-full px-3 text-left text-sm hover:bg-soft sm:flex" title="Change your address, diet, allergies or budget">
+          <svg aria-hidden viewBox="0 0 24 24" className={`${icon} shrink-0 text-muted`} {...line}><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" /><circle cx="12" cy="10.5" r="2.25" /></svg>
+          <span className="truncate font-semibold">{profile.address}, {profile.city}</span>
         </button>
-        <Button look="quiet" disabled={locked || fresh} onClick={() => change(async () => { await api("POST", "/api/chat/new"); setItems([]); })}>New chat</Button>
+        {!fresh && (
+          <button type="button" disabled={locked} onClick={() => change(async () => { await api("POST", "/api/chat/new"); setItems([]); })} aria-label="New chat" title="New chat"
+            className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-muted transition hover:bg-soft hover:text-ink disabled:opacity-40">
+            <svg aria-hidden viewBox="0 0 24 24" className={icon} {...line}><path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /><path d="M17.5 3.500a1.8 1.8 0 0 1 2.6 2.600L12.5 13.6 9.5 14.500l.9-3z" /></svg>
+            <span className="hidden sm:inline">New chat</span>
+          </button>
+        )}
         <ThemeButton />
         <div className="relative">
-          <button type="button" aria-label="Menu" aria-expanded={open === "menu"} onClick={() => setOpen(open === "menu" ? null : "menu")} className="grid size-11 place-items-center rounded-md hover:bg-soft">
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <button type="button" aria-label="Menu" aria-expanded={open === "menu"} onClick={() => setOpen(open === "menu" ? null : "menu")}
+            className={`grid size-9 place-items-center rounded-full border border-line bg-card text-pen transition hover:border-ink ${open === "menu" ? "border-ink" : ""}`}>
+            <svg aria-hidden viewBox="0 0 24 24" className={icon} {...line}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.500c1-3.5 4-5 7-5s6 1.5 7 5" /></svg>
           </button>
           {open === "menu" && (
             <>
               <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(null)} />
-              <div className="absolute right-0 z-20 mt-1 w-64 rounded-lg border-2 border-ink bg-card p-1.5 shadow-stamp" onKeyDown={(event) => { if (event.key === "Escape") setOpen(null); }}>
-                <button type="button" autoFocus className={menuItem} onClick={() => setOpen("profile")}>Your profile</button>
-                <button type="button" className={menuItem} onClick={() => setOpen("connect")}>Order from Claude or Cursor</button>
-                <button type="button" className={`${menuItem} text-danger`} onClick={() => change(async () => { await api("POST", "/api/auth/logout"); window.location.reload(); })}>Log out</button>
+              <div className="animate-rise absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-xl border border-line bg-card shadow-[0_12px_32px_-8px_color-mix(in_srgb,var(--shadow)_35%,transparent)]" onKeyDown={(event) => { if (event.key === "Escape") setOpen(null); }}>
+                <div className="border-b border-line bg-soft px-4 py-3">
+                  <p className="text-xs text-muted">Delivering to</p>
+                  <p className="truncate font-semibold">{profile.address}, {profile.city}</p>
+                  <p className="num mt-0.5 text-xs text-muted capitalize">{profile.diet}{profile.budget ? ` · ${rupees(profile.budget)} budget` : ""}{profile.allergens.length ? ` · ${profile.allergens.length} ${profile.allergens.length === 1 ? "allergy" : "allergies"}` : ""}</p>
+                </div>
+                <div className="p-1.5">
+                  <button type="button" autoFocus className={menuItem} onClick={() => setOpen("profile")}>
+                    <svg aria-hidden viewBox="0 0 24 24" className={`${icon} text-muted`} {...line}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.500c1-3.5 4-5 7-5s6 1.5 7 5" /></svg>
+                    <span>Your profile<span className="block text-xs font-normal text-muted">Address, diet, allergies, budget</span></span>
+                  </button>
+                  <button type="button" className={menuItem} onClick={() => setOpen("connect")}>
+                    <svg aria-hidden viewBox="0 0 24 24" className={`${icon} text-muted`} {...line}><path d="M9 3v5M15 3v5M6.5 8h11v3.500a5.5 5.5 0 0 1-11 0zM12 17v4" /></svg>
+                    <span>Order from Claude or Cursor<span className="block text-xs font-normal text-muted">Connect Genie over MCP</span></span>
+                  </button>
+                </div>
+                <div className="border-t border-line p-1.5">
+                  <button type="button" className={`${menuItem} text-danger`} onClick={() => change(async () => { await api("POST", "/api/auth/logout"); window.location.reload(); })}>
+                    <svg aria-hidden viewBox="0 0 24 24" className={icon} {...line}><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h9" /></svg>
+                    <span>Log out</span>
+                  </button>
+                </div>
               </div>
             </>
           )}
