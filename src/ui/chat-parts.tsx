@@ -241,7 +241,7 @@ function useVoice(onWords: (text: string) => void) {
   return { supported, listening, toggle };
 }
 
-/** The text box: the heaviest thing on the screen, with the mic and send inside it. */
+/** The text box: words on top, and a quiet row under them with the Tab hint, a small mic and a small send. */
 export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = false, inputRef, big = false }: {
   draft: string; setDraft: (text: string) => void; busy: boolean; onSend: (text: string) => void; placeholder: string;
   /** When true the placeholder is a real request: Tab writes it into the empty box. */
@@ -261,23 +261,44 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
       onSend(draft);
     }
   };
+  // While the mic is on, a clock counts up beside the moving bars.
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!voice.listening) return;
+    const started = Date.now();
+    const tick = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 500);
+    return () => { clearInterval(tick); setSeconds(0); };
+  }, [voice.listening]);
+  const round = "grid size-8 shrink-0 place-items-center rounded-full transition";
   return (
-    <form onSubmit={submit} className="flex items-end gap-2 rounded-lg border-2 border-ink bg-card p-2 shadow-stamp focus-within:border-pen">
+    <form onSubmit={submit} className={`rounded-2xl border-[1.5px] bg-card px-3 pt-2 pb-2 shadow-stamp-sm transition-colors ${voice.listening ? "border-danger" : "border-line focus-within:border-ink"}`}>
       <textarea ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} rows={1} maxLength={1000} aria-label="Message to Genie"
-        placeholder={voice.listening ? "Listening…" : placeholder}
-        className={`field-sizing-content max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 outline-none placeholder:text-muted ${big ? "text-lg" : ""}`} />
-      {canFill && <kbd aria-hidden className="mb-2.5 hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-sans text-xs text-muted sm:block">Tab</kbd>}
-      {voice.supported && (
-        <button type="button" onClick={voice.toggle} aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Speak your order"}
-          title={voice.listening ? "Stop listening" : "Speak your order"} className={`grid size-11 shrink-0 place-items-center rounded-md hover:bg-soft ${voice.listening ? "animate-pulse bg-soft text-danger" : ""}`}>
-          <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-          </svg>
+        placeholder={voice.listening ? "Speak now…" : placeholder}
+        className={`field-sizing-content block max-h-32 min-h-9 w-full resize-none bg-transparent px-1 py-1.5 outline-none placeholder:text-muted ${big ? "text-lg" : ""}`} />
+      <div className="mt-1 flex h-8 items-center gap-2">
+        {voice.listening ? (
+          <p className="flex min-w-0 flex-1 items-center gap-2.5 text-sm font-semibold text-danger" role="status">
+            <span aria-hidden className="voice-bars flex h-5 items-center gap-[3px]">{Array.from({ length: 14 }, (_, i) => <span key={i} style={{ animationDelay: `${(i * 137) % 900}ms` }} />)}</span>
+            <span className="num">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
+            <span className="truncate font-normal text-muted">Listening. Tap stop when done.</span>
+          </p>
+        ) : (
+          <p aria-hidden className="min-w-0 flex-1 truncate text-xs text-muted">
+            {canFill && <span className="hidden sm:inline"><kbd className="mr-1.5 rounded-[5px] border border-line bg-soft px-1.5 py-px font-sans text-[0.6875rem] font-semibold text-ink">Tab</kbd>to use this</span>}
+          </p>
+        )}
+        {voice.supported && (
+          <button type="button" onClick={voice.toggle} aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Speak your order"}
+            title={voice.listening ? "Stop listening" : "Speak your order"} className={`${round} ${voice.listening ? "bg-danger text-card" : "text-muted hover:bg-soft hover:text-ink"}`}>
+            {voice.listening
+              ? <svg aria-hidden viewBox="0 0 24 24" className="size-3.5" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>
+              : <svg aria-hidden viewBox="0 0 24 24" className="size-[1.125rem]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}
+          </button>
+        )}
+        <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" title="Send" className={`${round} bg-pen text-on-pen disabled:bg-soft disabled:text-muted`}>
+          <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
         </button>
-      )}
-      <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" title="Send" className="grid size-11 shrink-0 place-items-center rounded-md bg-pen text-on-pen transition disabled:opacity-35">
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-      </button>
+      </div>
     </form>
   );
 }
