@@ -9,6 +9,6 @@ export async function POST(request: Request) {
     const db = getDb();
     await countUse(db, `test-token:${clientIp(request)}`, { max: 500, windowSeconds: 60 * 60 });
     const { token, warnings } = await createTestUser(db, await readJson(request));
-    return warnings.length > 0 ? { token, warnings } : { token };
+    return Response.json(warnings.length > 0 ? { token, warnings } : { token }, { headers: { "cache-control": "no-store" } });
   });
 }

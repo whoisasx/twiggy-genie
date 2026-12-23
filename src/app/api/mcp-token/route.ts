@@ -7,6 +7,6 @@ import { replaceMcpToken } from "@/services/accounts";
 export async function POST(request: NextRequest) {
   return respond(async () => {
     const { token, expiresAt } = await replaceMcpToken(getDb(), (await requireLoggedInUser(request)).id);
-    return { token, expires_at: expiresAt.toISOString() };
+    return Response.json({ token, expires_at: expiresAt.toISOString() }, { headers: { "cache-control": "no-store" } });
   });
 }

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../db/client";
 import { accessTokens, users } from "../db/schema";
@@ -29,7 +29,7 @@ const profileInput = z.object({
   budget: budget.optional(),
   location: location.optional(),
 });
-const signUpInput = profileInput.extend({ email, password: z.string().min(8).max(128) });
+const signUpInput = profileInput.extend({ email, password: z.string().min(8).max(128).refine((text) => text.trim().length >= 8, "Use at least 8 characters that are not spaces.") });
 const logInInput = z.object({ email, password: z.string().min(1).max(128) });
 /** The contest's test harness is not ours, so this accepts the shapes a script is likely to send. */
 const wordList = z.union([z.array(z.string()), z.string().transform((text) => text.split(","))]).pipe(z.array(z.string()).max(20));
@@ -42,6 +42,8 @@ const testUserInput = z.object({
 
 /** Checks outside input and turns a failure into a readable message. */
 export function parseInput<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
+  // Postgres can't store this character in text, so it is refused here with a clear answer, not a server error there.
+  if (JSON.stringify(input)?.includes("\\u0000")) throw new AppError("INVALID_INPUT", "The text contains a character that can't be saved.");
   const result = schema.safeParse(input);
   if (result.success) return result.data;
   const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`);
@@ -84,6 +86,7 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 export async function issueToken(db: Database, userId: string, kind: TokenKind, now = new Date()) {
   const token = `twg_${randomBytes(32).toString("base64url")}`;
   const expiresAt = new Date(now.getTime() + TOKEN_DAYS * 24 * 60 * 60 * 1000);
+  await db.delete(accessTokens).where(and(eq(accessTokens.userId, userId), lt(accessTokens.expiresAt, now))); // Expired ones are no use to anyone.
   await db.insert(accessTokens).values({ tokenHash: hashToken(token), userId, kind, expiresAt });
   return { token, expiresAt };
 }
@@ -91,6 +94,8 @@ export async function issueToken(db: Database, userId: string, kind: TokenKind, 
 /** Each user has one assistant token. Making a new one switches off the old one. */
 export async function replaceMcpToken(db: Database, userId: string, now = new Date()) {
   return db.transaction(async (tx) => {
+    // Takes turns per user. Without this, two requests at once would each delete, then each add, and both tokens would work.
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
     await tx.delete(accessTokens).where(and(eq(accessTokens.userId, userId), eq(accessTokens.kind, "mcp")));
     return issueToken(tx, userId, "mcp", now);
   });
@@ -167,7 +172,7 @@ async function changeProfile(db: Database, userId: string, change: (current: Use
       throw new AppError("INVALID_INPUT", `Please also give your address in ${city}.`);
     }
     // A new address without a map location must not keep the old address's location.
-    const moved = city !== current.city || data.address !== undefined || data.location !== undefined;
+    const moved = city !== current.city || (data.address !== undefined && data.address !== current.address) || data.location !== undefined;
     const [user] = await tx.update(users).set({
       diet: data.diet === undefined ? current.diet : readDiet(data.diet),
       allergens: data.allergens === undefined ? current.allergens : readAllergens(data.allergens),
@@ -186,8 +191,11 @@ export async function updateProfile(db: Database, userId: string, input: unknown
 }
 
 /** Allergies mentioned in chat. This can only add, so nothing said in a chat can make the profile less safe. */
-export async function addAllergies(db: Database, userId: string, allergies: string[]): Promise<User> {
-  return changeProfile(db, userId, (current) => ({ allergens: [...current.allergens, ...allergies] }));
+export async function addAllergies(db: Database, userId: string, allergies: string[]): Promise<{ user: User; notChecked: string[] }> {
+  // One word we can't check must not stop the ones we can from being saved.
+  const { allergens, unknown } = parseAllergens(allergies);
+  if (allergens.length === 0) readAllergens(allergies);
+  return { user: await changeProfile(db, userId, (current) => ({ allergens: [...current.allergens, ...allergens] })), notChecked: unknown };
 }
 
 /** For the contest's automated tests: a new user with the given profile, and a token for the MCP server. */

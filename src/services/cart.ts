@@ -15,6 +15,7 @@ export const addToCartInput = z.object({
   quantity: z.int().min(1).max(MAX_QUANTITY).default(1).describe("How many to add."),
   replace_cart: z.boolean().default(false)
     .describe("Empty the cart first. Needed to switch restaurant. Use only after the user agrees."),
+  restaurant_id: z.string().trim().toUpperCase().optional().describe("Not needed. If given, it must be the dish's own restaurant."),
 });
 
 export const updateCartInput = z.object({
@@ -79,6 +80,9 @@ export async function addToCart(db: Database, userId: string, input: unknown): P
     const [dish] = await findDishes(tx, [data.dish_id]);
     if (!dish) throw new AppError("NOT_FOUND", "No dish has this id. Use search_restaurants or get_menu to find one.");
     const restaurant = await findRestaurant(tx, dish.restaurantId);
+    if (data.restaurant_id && data.restaurant_id !== restaurant.id) {
+      throw new AppError("INVALID_INPUT", `${dish.id} is sold by ${restaurant.name} (${restaurant.id}), not by ${data.restaurant_id}. Use get_menu to find that restaurant's dish ids.`);
+    }
 
     const problems = [...checkRestaurant(user, restaurant), ...checkDish(user, dish)];
     if (problems.length > 0) {
@@ -108,6 +112,18 @@ export async function updateCart(db: Database, userId: string, input: unknown): 
   return db.transaction(async (tx) => {
     await lockCart(tx, userId);
     const line = and(eq(cartItems.userId, userId), eq(cartItems.dishId, data.dish_id));
+    const [before] = await tx.select().from(cartItems).where(line);
+    if (before && data.quantity > before.quantity) {
+      // More of a dish is an add, so it gets the same checks: the profile may have changed since it went in.
+      const user = await getUser(tx, userId);
+      const [dish] = await findDishes(tx, [data.dish_id]);
+      const problems = [...checkRestaurant(user, await findRestaurant(tx, dish.restaurantId)), ...checkDish(user, dish)];
+      if (problems.length > 0) {
+        throw new AppError("BLOCKED", `Not changed. ${problems.map((problem) => problem.message).join(" ")} You can lower the quantity or remove the dish.`, {
+          reasons: problems.map((problem) => problem.code),
+        });
+      }
+    }
     const changed = data.quantity === 0
       ? await tx.delete(cartItems).where(line).returning()
       : await tx.update(cartItems).set({ quantity: data.quantity }).where(line).returning();

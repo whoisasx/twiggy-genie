@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
 import { getDb } from "@/db/client";
-import { readJson, requireLoggedInUser, requireUser, respond } from "@/server/http";
+import { readJson, requireLoggedInUser, respond } from "@/server/http";
 import { publicProfile, updateProfile } from "@/services/accounts";
 
 export async function GET(request: NextRequest) {
-  return respond(async () => publicProfile(await requireUser(request)));
+  return respond(async () => publicProfile(await requireLoggedInUser(request)));
 }
 
 export async function PATCH(request: NextRequest) {

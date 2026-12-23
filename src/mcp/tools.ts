@@ -114,9 +114,12 @@ export const tools: Tool[] = [
     description: "Save an allergy the user mentions that is not in their profile yet, before searching. From then on it is always enforced. It can't remove allergies: users do that in their profile. If it is refused, tell the user we can't check that allergy.",
     input: allergiesInput, output: profileOutput, annotations: { ...CHANGE, idempotentHint: true },
     run: async (db, userId, input) => {
-      const user = await addAllergies(db, userId, allergiesInput.parse(input).allergies);
+      const { user, notChecked } = await addAllergies(db, userId, allergiesInput.parse(input).allergies);
       const cart = await viewCart(db, userId);
-      return { allergens: user.allergens, cart_problems: cart.problems.map((problem) => problem.message) };
+      return {
+        allergens: user.allergens, cart_problems: cart.problems.map((problem) => problem.message),
+        ...(notChecked.length > 0 ? { not_checked: notChecked, warning: `Tell the user we can't check for: ${notChecked.join(", ")}. The menu data has no label for it.` } : {}),
+      };
     },
   },
 ];

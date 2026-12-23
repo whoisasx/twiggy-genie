@@ -1,7 +1,8 @@
 import { connection, type NextRequest } from "next/server";
 import { getDb } from "../db/client";
 import { userFromToken, type User } from "../services/accounts";
-import { AppError, type ErrorCode } from "../services/errors";
+import { AppError, logError, type ErrorCode } from "../services/errors";
+import { countUse } from "../services/rate-limit";
 
 export const SESSION_COOKIE = "twiggy_session";
 
@@ -21,7 +22,7 @@ export async function respond(work: () => Promise<unknown>): Promise<Response> {
     if (error instanceof AppError) {
       return Response.json({ error: { code: error.code, message: error.message, ...error.details } }, { status: STATUS[error.code] });
     }
-    console.error(error);
+    logError(error);
     return Response.json({ error: { code: "SERVER_ERROR", message: "Something went wrong. Please try again." } }, { status: 500 });
   }
 }
@@ -41,6 +42,8 @@ export async function requireUser(request: NextRequest): Promise<User> {
     ? await userFromToken(getDb(), bearer)
     : await userFromToken(getDb(), request.cookies.get(SESSION_COOKIE)?.value, new Date(), "session");
   if (!user) throw new AppError("UNAUTHENTICATED", "Please log in.");
+  // Scripts get the same limit here as on /mcp, so a token can't hammer the shop routes instead.
+  if (bearer) await countUse(getDb(), `api:${user.id}`, { max: 300, windowSeconds: 60 });
   return user;
 }
 
@@ -56,8 +59,11 @@ export async function requireLoggedInUser(request: NextRequest): Promise<User> {
   return user;
 }
 
-/** Browsers attach cookies by themselves, so another website must not be able to use them. */
-function refuseOtherSites(request: NextRequest) {
+/**
+ * Browsers attach cookies by themselves, so another website must not be able to use them.
+ * The login routes call this too: otherwise another site could log a visitor into its own account.
+ */
+export function refuseOtherSites(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && URL.parse(origin)?.host !== request.headers.get("host")) {
     throw new AppError("UNAUTHENTICATED", "This request came from another website.");
