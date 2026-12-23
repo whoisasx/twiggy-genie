@@ -9,7 +9,7 @@ const anek = Anek_Latin({ variable: "--font-anek", subsets: ["latin"], axes: ["w
 const description = "Order food by chatting, or from any AI assistant over MCP. Genie keeps to your budget, diet and allergies, and orders only after you say yes.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://twiggy-genie-ten-blue.vercel.app"),
+  metadataBase: new URL("https://bolotwiggy.vercel.app"),
   title: "Twiggy Genie",
   description,
   openGraph: { title: "Twiggy Genie", description, type: "website", siteName: "Twiggy Genie" },

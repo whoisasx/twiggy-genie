@@ -192,7 +192,7 @@ export function Welcome() {
               <p className="text-[0.8125rem] font-bold tracking-[0.12em] uppercase opacity-80">For AI assistants</p>
               <h2 className={heading}>Order from Claude or Cursor.</h2>
               <p className="mt-4 mb-5 max-w-lg text-lg opacity-85">Genie speaks MCP, the open standard for giving assistants tools. Add one address and your assistant can search, build a cart and place an order, under the same checks.</p>
-              <CopyLine text="https://twiggy-genie-ten-blue.vercel.app/mcp" label="Copy the MCP server address" />
+              <CopyLine text="https://bolotwiggy.vercel.app/mcp" label="Copy the MCP server address" />
             </div>
             <div>
               <p className="mb-3 font-bold">{TOOLS.length} tools</p>

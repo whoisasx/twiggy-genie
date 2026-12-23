@@ -3,8 +3,8 @@
 Order food in plain language, from Twiggy's own chat or from any AI assistant that speaks MCP. Your diet, allergies and budget
 are checked by the server, and nothing is ordered without your yes.
 
-**Live site:** https://twiggy-genie-ten-blue.vercel.app
-**MCP server:** `https://twiggy-genie-ten-blue.vercel.app/mcp`
+**Live site:** https://bolotwiggy.vercel.app
+**MCP server:** `https://bolotwiggy.vercel.app/mcp`
 **How it works inside:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Try it
@@ -33,14 +33,14 @@ sign-up and login, use any made-up email and a password of 8 or more characters.
 {
   "mcpServers": {
     "twiggy": {
-      "url": "https://twiggy-genie-ten-blue.vercel.app/mcp",
+      "url": "https://bolotwiggy.vercel.app/mcp",
       "headers": { "Authorization": "Bearer YOUR_TOKEN" }
     }
   }
 }
 ```
 
-In Claude Code: `claude mcp add --transport http twiggy https://twiggy-genie-ten-blue.vercel.app/mcp --header "Authorization: Bearer YOUR_TOKEN"`.
+In Claude Code: `claude mcp add --transport http twiggy https://bolotwiggy.vercel.app/mcp --header "Authorization: Bearer YOUR_TOKEN"`.
 For a client that can only start a local command, such as Claude Desktop's config file, the `mcp-remote` package can pass the same
 URL and header. We tested with MCP Inspector and the official TypeScript client; the Cursor and Claude settings above follow those
 tools' documented formats.
@@ -50,7 +50,7 @@ tools' documented formats.
 Everything below runs against the live site. You need only `curl` and `npx`.
 
 ```bash
-SITE=https://twiggy-genie-ten-blue.vercel.app
+SITE=https://bolotwiggy.vercel.app
 # 1. A fresh user who is allergic to peanuts. Copy the token from the reply.
 curl -s -X POST $SITE/api/eval/token -H "content-type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
@@ -82,7 +82,7 @@ What to look for:
 One request makes a fresh user with the profile you choose, and returns that user's MCP token. No login needed.
 
 ```bash
-curl -X POST https://twiggy-genie-ten-blue.vercel.app/api/eval/token \
+curl -X POST https://bolotwiggy.vercel.app/api/eval/token \
   -H "content-type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
@@ -112,7 +112,7 @@ The shop API behind the tools can be called directly with the same token:
 | `GET /api/orders/ID/events` | Live status as server-sent events |
 
 ```bash
-curl "https://twiggy-genie-ten-blue.vercel.app/api/restaurants?query=dosa&max_price=300&max_eta_minutes=40" -H "Authorization: Bearer YOUR_TOKEN"
+curl "https://bolotwiggy.vercel.app/api/restaurants?query=dosa&max_price=300&max_eta_minutes=40" -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 Delivery time is cooking time plus travel time, and travel time comes from the distance between the restaurant and the user.
@@ -120,7 +120,7 @@ Delivery time is cooking time plus travel time, and travel time comes from the d
 To look around with the official MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli https://twiggy-genie-ten-blue.vercel.app/mcp \
+npx @modelcontextprotocol/inspector --cli https://bolotwiggy.vercel.app/mcp \
   --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
 ```
 
