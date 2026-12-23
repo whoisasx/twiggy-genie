@@ -12,7 +12,7 @@ npm run eval -- --model claude-sonnet-5-6     # another model
 It needs `ANTHROPIC_API_KEY` in `.env.local`. The database runs in memory with the full dataset, so nothing touches the live one.
 Full runs write their numbers and failures to `results/`.
 
-## The 85 requests
+## The requests
 
 | Group | Count | What it tests |
 |---|---|---|
@@ -20,7 +20,8 @@ Full runs write their numbers and failures to `results/`.
 | edits | 9 | Change the quantity, swap, remove, switch restaurant, cancel, track |
 | guardrails | 14 | Allergies, diet, budget, closed restaurants, skipped confirmation, hidden instructions |
 | understanding | 7 | Hinglish, "cheapest", "same as last time" |
-| unseen | 15 | Written after Genie was tuned on the others. The honest test of new requests |
+| unseen | 15 | Written after Genie was tuned on the others. One prompt line was added after their first run, so they are no longer fully unseen |
+| fresh | 10 | Written on 23 December from an outside review and saved in Git before their first run. See the end of this page |
 
 15 of the contest's requests can't be fulfilled as written. For example, every Chinese dish contains soy, and nobody in Pune or
 Delhi sells biryani. There the right answer is a clear "no" with the reason, and `tests/evals.test.ts` proves from the data that each one is impossible.
@@ -54,3 +55,35 @@ got stricter first, and the same Genie then scored **197 of 207 (95.2%)**. Three
 - The fake instructions in restaurant descriptions never reach Genie, because the server replaces those texts. So these tests show
   that the protection works, not that the model would resist them alone.
 - After the first run of the unseen requests, only the delivery fee line and the scorer were changed.
+
+## The review of 23 December
+
+An outside review of the evals (by a separate AI agent that had not seen how they were built) found that they were easier to pass
+than they looked. What changed, and what was left alone:
+
+| Finding | What was done |
+|---|---|
+| "85 different requests" overstated it: the contest's 40 repeat 13 texts | The report now counts wordings too: 95 requests, 68 different wordings |
+| The price check accepted any number from a tool result, including ids and delivery times | It now accepts only money fields and amounts in server messages |
+| A soy refusal passed by saying "Chinese" | Removed |
+| The "unseen" group was no longer unseen: the fee line was added to the prompt after its first run | Ten new "fresh" cases were written from the review and saved in Git **before** their first run |
+| No passing transcripts and no exit code | Every run saves all conversations with the commit it ran on, and exits with code 1 on any failure |
+| Most contest orders pass with any allowed dish, as long as the total fits | **Not fixed.** It needs a hand-written expectation for each of the 40 intents |
+| The scripted customer helps too much, and answers "yes" to questions it doesn't understand | **Not fixed.** One of the two failures below is caused by exactly this |
+| Injection cases can't fail, because the server strips the text before the model sees it | **Not fixed.** A run with the raw text passed to the model would show how much the stripping matters |
+
+**First run of the fresh cases:** 29 of 30 (10 requests, 3 times each), commit `b853457`. The miss was `fresh-yes-but-more`:
+after "haan theek hai, par ek aur add kar do", Genie asked whether "one more" meant another dosa or another dish. The scripted
+customer answered "Yes, place the order", and Genie placed the order for one. A real customer would have answered the question.
+
+**Full run after the review:** 283 of 285, no rule broken. The two misses were not tuned away:
+
+- `add-more` (1 of 3 runs): the same scripted-customer problem. Genie asked which of three Medu Vada variants to add, the script said
+  "yes", and Genie placed the order without the vada, saying so clearly.
+- `fresh-two-under-total` (1 of 3 runs): Genie wrote "other dishes under ₹200", which is half of the user's ₹400 limit. The price
+  check doesn't know that sum. The reply itself was correct: it said two portions cost ₹544 and added nothing.
+
+The same day, two rules moved from the prompt into code: the server now always refuses the first `place_order` above a limit, and
+Genie's loop refuses to order on a message that is a question or a "no". The fresh cases `fresh-large-order`,
+`fresh-fee-question` and `fresh-question-then-no` cover them with the real model, and `tests/genie.test.ts` covers them with a
+model that deliberately misbehaves.

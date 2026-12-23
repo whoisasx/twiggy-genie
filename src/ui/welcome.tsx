@@ -52,15 +52,15 @@ export function Welcome() {
         <h1 className="mt-4 max-w-xl font-display text-4xl font-bold leading-tight text-balance sm:text-5xl">Say what you feel like eating.</h1>
         <p className="mt-4 max-w-md text-lg text-muted">Genie finds it nearby, keeps to your budget, diet and allergies, and orders only after you say yes.</p>
         <p className="mt-6 w-fit max-w-md rounded-2xl rounded-bl-sm bg-leaf p-4 text-on-leaf">“Something spicy under ₹300 that gets here in 45 minutes”</p>
-        <ul className="mt-6 max-w-md space-y-3">
+        <div className="mt-6">
+          <Button onClick={tryDemo} disabled={busy} className="px-6 text-lg">Try the demo</Button>
+          <p className="mt-2 text-sm text-muted">No sign-up. You get a sample profile: vegetarian, peanut allergy, ₹500 budget, Bengaluru.</p>
+        </div>
+        <ul className="mt-8 max-w-md space-y-3">
           {POINTS.map(([title, text]) => (
             <li key={title} className="border-l-2 border-turmeric pl-3"><strong className="block">{title}</strong><span className="text-muted">{text}</span></li>
           ))}
         </ul>
-        <div className="mt-8">
-          <Button onClick={tryDemo} disabled={busy} className="px-6 text-lg">Try the demo</Button>
-          <p className="mt-2 text-sm text-muted">No sign-up. You get a sample profile: vegetarian, peanut allergy, ₹500 budget, Bengaluru.</p>
-        </div>
       </section>
       <form onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-card p-5 sm:p-6">
         <h2 className="font-display text-2xl font-bold">{isNew ? "Create your account" : "Log in"}</h2>

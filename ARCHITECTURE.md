@@ -78,25 +78,40 @@ A prompt is a request, and a model can misread it or be tricked. So `place_order
 
 All of this happens in one database transaction that locks the user's cart, so two requests at the same moment can't order twice.
 
-Genie has one more check. If the model previews and tries to order in the same turn, the code stops it, because the user
-hasn't seen that preview yet.
+Genie has three more checks in code, around the model. `place_order` is stopped when:
+
+- the preview was made in the same turn, because the user hasn't seen it yet
+- the server asked for an approval in the same turn, because the user hasn't answered that yet
+- the user's newest message ends with a question mark or starts with a "no", in English or Hinglish
+
+The last one is a safety net, not a judge of meaning. Deciding what counts as a yes is still the model's job. The code only makes
+sure that a clear non-yes can never place an order.
 
 ### What the server can't know
 
 An outside assistant could call `preview_order` and `place_order` one after the other without showing the user anything. The server
 can't see that conversation. It marks `place_order` as an important action so that the assistant can show its own approval step, and
-allergies, diet and the city always hold. The budget and ₹2,000 approvals also depend on the assistant honestly passing on the user's answer.
+allergies, diet and the city always hold.
+
+For orders above the budget or above ₹2,000, the server goes one step further. The first `place_order` is always refused with
+`APPROVAL_REQUIRED`, even when the call already carries the approval codes, and the refusal is recorded on the confirmation.
+Approvals count only on a later call. An assistant therefore can't approve a large order in advance: it must come back a second
+time, after the server has told it what to ask. A dishonest assistant could still call twice without asking anyone. No server can
+rule that out, because it can't see the conversation. What the server can promise is that every such order was refused once
+with the exact question to ask, and that no confirmation ever produces two orders.
 
 ## Guardrails
 
 | Risk | What the code does |
 |---|---|
 | Allergen or wrong diet | Hidden from search, refused by `add_to_cart`, checked again at preview and order. Nobody can approve an exception |
-| An allergy we have no data for, such as kiwi | Refused with a message. Ignoring it silently would feel safe and not be |
+| An allergy we have no data for, such as kiwi | Refused with a message at sign-up and in chat. Ignoring it silently would feel safe and not be. The contest's test-token route gives the token anyway and names the unchecked allergy in `warnings`, because refusing would fail the whole test |
 | An allergy mentioned in chat | Saved to the profile by `add_allergies`. This tool can add but never remove |
 | Profile changed after the cart was filled | The cart is checked against the current profile each time |
 | Closed restaurant or another city | Refused when adding and again when ordering |
-| Over budget, or above ₹2,000 | Needs a separate, explicit approval for each |
+| Over budget, or above ₹2,000 | The first `place_order` is always refused, and each approval must arrive on a later call |
+| A token used in the wrong place | A test or assistant token opens the MCP server and the shop API, never the chat, the profile or token creation. A login session is not accepted by `/mcp` |
+| Guessing a password | Counted per email and caller address, so a stranger can't lock the owner out. A correct login clears the count |
 | Instructions hidden in restaurant descriptions | The AI never receives the original text, only a line made from the cuisine and city |
 | The AI changing the delivery address | No tool can do it. The address comes from the profile |
 | One user reaching another's data | The user comes from the token, never from tool input. Someone else's order looks like one that doesn't exist |
@@ -112,7 +127,10 @@ model calls.
 - **Fresh facts with each message:** time, profile, cart, last 5 orders and the cuisines open in the city. The cart can also change on
   screen, so the chat history alone isn't reliable.
 - **Low cost:** the fixed instructions come first and history is only added to, so Claude can reuse its cached work.
-- **History:** a reply is saved in one go when it is complete. A broken reply leaves no half-finished tool call behind.
+- **History:** a reply is saved in one go when it is complete. If a reply fails after tools already ran, what did happen is still
+  saved with a closing note, so the chat never forgets a placed order. A half-finished tool call is never saved.
+- **Time limits:** each model call may take 30 seconds, and no new call starts after 55, so the reply always ends before the host's
+  limit. A chat left alone for six hours starts fresh.
 - **One reply at a time:** a second message during an answer is refused. The lock expires by itself if the server dies.
 
 ## Data model
