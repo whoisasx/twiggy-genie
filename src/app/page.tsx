@@ -9,11 +9,12 @@ import { viewCart } from "@/services/cart";
 import { openChat } from "@/services/chat";
 import { listOrders } from "@/services/orders";
 import { GenieApp } from "@/ui/genie-app";
+import { Loading } from "@/ui/loading";
 import { Welcome } from "@/ui/welcome";
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="sign grid min-h-dvh place-items-center text-4xl text-pen">Opening the shop…</p>}>
+    <Suspense fallback={<Loading />}>
       <Home />
     </Suspense>
   );

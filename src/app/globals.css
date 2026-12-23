@@ -169,6 +169,13 @@ input[type="number"] {
 .sketch-once * { stroke-dasharray: 170; stroke-dashoffset: 170; animation: sketch-once 1.4s ease-out forwards; animation-delay: var(--d, 0s); }
 @keyframes sketch-once { to { stroke-dashoffset: 0; } }
 
+/* The loading screen: a drawing sketched over and over, and a line that slides across its track. */
+.sketch-loop * { stroke-dasharray: 170; stroke-dashoffset: 170; animation: sketch-loop 2.6s ease-in-out infinite; }
+@keyframes sketch-loop { 0% { stroke-dashoffset: 170; opacity: 1; } 55%, 80% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.loading-line { position: relative; }
+.loading-line::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--pen); animation: loading-line 1.3s ease-in-out infinite; }
+@keyframes loading-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
 /* The moving bars shown while the mic is listening. */
 .voice-bars span { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.25); animation: voice-bar 0.9s ease-in-out infinite alternate; }
 @keyframes voice-bar { to { transform: scaleY(1); } }
@@ -188,5 +195,5 @@ input[type="number"] {
     animation: none !important;
     transition: none !important;
   }
-  .sketches svg *, .sketch-once * { stroke-dashoffset: 0; }
+  .sketches svg *, .sketch-once *, .sketch-loop * { stroke-dashoffset: 0; }
 }

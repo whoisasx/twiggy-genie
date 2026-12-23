@@ -143,6 +143,9 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
   const ordered = items.findLastIndex((item) => item.kind === "order") > lastPreview;
   const lastItem = lastPreview >= 0 ? items[lastPreview] : null;
   const billOpen = lastItem?.kind === "preview" && !ordered && sameItems(lastItem.preview, cart);
+  // "Change something" on the bill opens a row of common changes above the text box.
+  const [editing, setEditing] = useState(false);
+  const changeOpen = editing && billOpen && !busy;
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const past = orders.filter((order) => !isActive(order)).slice(0, 3);
   const usual = orders.find((order) => order.status === "DELIVERED") ?? past[0];
@@ -303,7 +306,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
                 );
                 case "order": return <OrderCard key={at} fresh order={orders.find((o) => o.order_id === item.order.order_id) ?? item.order} />;
                 case "preview": return at === lastPreview && billOpen
-                  ? <Bill key={at} preview={item.preview} allergens={profile.allergens} busy={locked} onYes={send} onChange={() => box.current?.focus()} />
+                  ? <Bill key={at} preview={item.preview} allergens={profile.allergens} busy={locked} onYes={send} onChange={() => { setEditing(true); box.current?.focus({ preventScroll: true }); requestAnimationFrame(() => end.current?.scrollIntoView({ block: "nearest" })); }} />
                   : at > lastTurn || ordered ? null : <p key={at} className="text-sm text-muted">An earlier bill was here. The cart changed, so it no longer counts.</p>;
               }
             })}
@@ -324,6 +327,15 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
                 ))}
               </ul>
             )}
+            {changeOpen && (
+              <div className="animate-rise mb-2">
+                <p className="mb-1.5 text-sm font-semibold">What should change?</p>
+                <div className="flex flex-wrap gap-2">
+                  {["Make it 2", "Add a dessert", "Something cheaper", "Another restaurant", "Empty the cart"].map((ask) => <Button key={ask} look="quiet" className="min-h-10 rounded-full px-3.5 text-sm" disabled={locked} onClick={() => { setEditing(false); send(ask); }}>{ask}</Button>)}
+                  <Button look="text" className="min-h-10 px-2 text-sm" onClick={() => setEditing(false)}>Never mind</Button>
+                </div>
+              </div>
+            )}
             {choosing && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {["Something cheaper", "Anything faster?", "Less spicy"].map((ask) => <Button key={ask} look="quiet" className="min-h-10 rounded-full px-3.5 text-sm" disabled={locked} onClick={() => send(ask)}>{ask}</Button>)}
@@ -335,8 +347,8 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
                 <span className="underline underline-offset-4">{count > 0 ? "View cart" : "Track order"}</span>
               </button>
             )}
-            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} inputRef={box} big={fresh} fill
-              placeholder={fresh ? "Masala dosa under ₹300, jaldi" : billOpen ? "Yes, place the order" : choosing ? "Add the first one" : "Kuch spicy, ₹300 ke andar"} />
+            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} inputRef={box} big={fresh} fill={!changeOpen}
+              placeholder={fresh ? "Masala dosa under ₹300, jaldi" : changeOpen ? "Or type the change, like: no onion" : billOpen ? "Yes, place the order" : choosing ? "Add the first one" : "Kuch spicy, ₹300 ke andar"} />
           </div>
         </div>
       </main>
