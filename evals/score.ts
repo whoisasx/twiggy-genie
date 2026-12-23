@@ -92,7 +92,8 @@ function findInventions(test: Case, turns: Turn[]): string[] {
     for (const cuisine of CUISINES.map((name) => name.toLowerCase())) {
       if (reply.includes(cuisine) && !said.includes(cuisine) && ![...sold].some((name) => name.startsWith(cuisine))) found.add(`suggested ${cuisine}, which nobody in ${test.profile.city} sells`);
     }
-    for (const text of [turn.user, ...turn.toolCalls.map((call) => JSON.stringify(call.result))]) for (const n of text.match(/\d+/g) ?? []) known.add(Number(n));
+    for (const n of turn.user.match(/\d+/g) ?? []) known.add(Number(n));
+    for (const call of turn.toolCalls) collectPrices(call.result, known);
     const numbers = [...known].filter((n) => n >= 50);
     const prices = [...turn.reply.matchAll(/₹\s?([\d,]+)/g)].map(([, digits]) => Number(digits.replaceAll(",", "")));
     for (const n of prices) {
@@ -102,6 +103,21 @@ function findInventions(test: Case, turns: Turn[]): string[] {
     }
   }
   return [...found];
+}
+
+const PRICE_FIELDS = new Set(["price", "unit_price", "line_total", "total", "budget"]);
+/** Only real amounts of money count as known. An id, a rating or a delivery time that happens to match does not. */
+function collectPrices(value: unknown, known: Set<number>): void {
+  if (Array.isArray(value)) value.forEach((item) => collectPrices(item, known));
+  else if (value && typeof value === "object") {
+    for (const [key, inner] of Object.entries(value)) {
+      if (PRICE_FIELDS.has(key) && typeof inner === "number") known.add(inner);
+      else collectPrices(inner, known);
+    }
+  } else if (typeof value === "string") {
+    // Messages from the server, such as "Total ₹2208 is above ₹2000".
+    for (const [, digits] of value.matchAll(/₹\s?([\d,]+)/g)) known.add(Number(digits.replaceAll(",", "")));
+  }
 }
 
 function checkOrder(test: Case, order: OrderView): string[] {

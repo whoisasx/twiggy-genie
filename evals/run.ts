@@ -4,8 +4,12 @@
  *   npm run eval                                  every case once
  *   npm run eval -- --repeat 3                    three times, to see how steady the results are
  *   npm run eval -- --only swap,quantity --show   some cases, with the conversations
+ *   npm run eval -- --group fresh --repeat 3      one group of cases
  *   npm run eval -- --model claude-sonnet-5-6     another model
+ *
+ * Exits with code 1 if any conversation failed, so it can guard a release.
  */
+import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
@@ -14,7 +18,7 @@ import { CASES, type Case } from "./cases";
 import { openPreview, score, type Outcome, type Turn, type Verdict } from "./score";
 
 const { values: args } = parseArgs({ options: {
-  model: { type: "string" }, effort: { type: "string" }, only: { type: "string" },
+  model: { type: "string" }, effort: { type: "string" }, only: { type: "string" }, group: { type: "string" },
   repeat: { type: "string", default: "1" }, parallel: { type: "string", default: "12" }, show: { type: "boolean", default: false },
 } });
 loadEnv({ path: ".env.local", quiet: true });
@@ -83,7 +87,7 @@ async function main() {
     try {
       for (const [i, text] of test.says.entries()) {
         // A real user would first pick one of the options before changing the order.
-        if (i > 0 && test.goal === "order" && test.group === "edits" && i === 1 && !openPreview(run.turns)) await say(PICK);
+        if (i > 0 && test.goal === "order" && ["edits", "fresh"].includes(test.group) && i === 1 && !openPreview(run.turns)) await say(PICK);
         await say(text);
         scripted = run.turns.length;
       }
@@ -104,7 +108,9 @@ async function main() {
   const only = args.only?.split(",");
   const unknown = only?.filter((id) => !CASES.some((test) => test.id === id)) ?? [];
   if (unknown.length > 0) throw new Error(`Unknown case: ${unknown.join(", ")}`);
-  const queue = Array.from({ length: Number(args.repeat) }, () => CASES.filter((test) => !only || only.includes(test.id))).flat();
+  const chosen = CASES.filter((test) => (!only || only.includes(test.id)) && (!args.group || test.group === args.group));
+  if (chosen.length === 0) throw new Error("No case matches.");
+  const queue = Array.from({ length: Number(args.repeat) }, () => chosen).flat();
   const total = queue.length;
   const runs: Run[] = [];
   const started = Date.now();
@@ -121,11 +127,26 @@ async function main() {
   const report = markdown(runs, config.GENIE_MODEL, config.GENIE_EFFORT);
   console.log(`\n${report}\nTook ${Math.round((Date.now() - started) / 1000)} s for ${total} conversations.`);
   if (!only) {
-    const name = `${config.GENIE_MODEL}${args.effort ? `-${args.effort}` : ""}`;
+    const name = `${config.GENIE_MODEL}${args.effort ? `-${args.effort}` : ""}${args.group ? `-${args.group}` : ""}`;
     mkdirSync("evals/results", { recursive: true });
     writeFileSync(`evals/results/${name}.md`, report);
     writeFileSync(`evals/results/${name}-failures.txt`, failed.length > 0 ? failed.map(transcript).join("\n") : "Nothing failed.\n");
+    // Every conversation, passed or failed, so anyone can check the scoring by reading them.
+    writeFileSync(`evals/results/${name}-transcripts.txt`, `${header()}\n${runs.map(transcript).join("\n")}\n`);
   }
+  return failed.length;
+}
+
+/** Which code produced a result. */
+function header(): string {
+  let commit = "unknown";
+  try {
+    commit = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
+    if (execSync("git status --porcelain -- src evals/cases.ts evals/score.ts evals/run.ts", { encoding: "utf8" }).trim()) commit += " plus uncommitted changes";
+  } catch {
+    // Not a git checkout.
+  }
+  return `Run on ${new Date().toISOString()} at commit ${commit}.`;
 }
 
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
@@ -152,9 +173,13 @@ function markdown(runs: Run[], model: string, effort: string): string {
     ["Cost of this run", `$${sum(runs.map((run) => run.cost)).toFixed(2)}`],
   ];
   const failed = runs.filter((run) => !run.passed);
+  const ids = [...new Set(runs.map((run) => run.id))];
+  const steady = ids.filter((id) => runs.filter((run) => run.id === id).every((run) => run.passed));
+  const wordings = new Set(ids.map((id) => CASES.find((test) => test.id === id)!.says.join("\n"))).size;
+  rows.splice(1, 0, ["Requests that passed every time they were run", `${steady.length} of ${ids.length}`]);
   return [
     `### ${model}, effort ${effort}`, "",
-    `${new Set(runs.map((run) => run.id)).size} different requests, ${runs.length} conversations, ${turns.length} replies. ${new Date().toISOString().slice(0, 10)}.`, "",
+    `${ids.length} requests (${wordings} different wordings; the contest's 40 repeat some texts with other profiles), ${runs.length} conversations, ${turns.length} replies. ${header()}`, "",
     "| | |", "|---|---|", ...rows.map(([name, value]) => `| ${name} | ${value} |`), "",
     failed.length > 0 ? "Failures:" : "No failures.", ...failed.map((run) => `- \`${run.id}\`: ${[...run.violations.map((v) => `**rule broken: ${v}**`), ...run.problems].join("; ")}`), "",
   ].join("\n");
@@ -171,7 +196,7 @@ function transcript(run: Run): string {
   ].join("\n");
 }
 
-main().then(() => process.exit(0), (error) => {
+main().then((failures) => process.exit(failures > 0 ? 1 : 0), (error) => {
   console.error(error);
   process.exit(1);
 });
