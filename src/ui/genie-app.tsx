@@ -260,7 +260,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
       </header>
 
       <main className="flex min-h-0 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6"
           onScroll={(event) => { const area = event.currentTarget; following.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80; }}>
           <div className={`mx-auto max-w-2xl space-y-3 ${fresh ? "flex min-h-full flex-col justify-center" : ""}`}>
             {fresh && (
