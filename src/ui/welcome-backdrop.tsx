@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { DRAWINGS } from "./drawings";
 
-// The scene's own paints. Fixed, so the drawing looks the same in light and dark; a tint dims it in dark mode.
+// The scene's own paints. Fixed; the scene is laid faintly over the page colour, so it stays a quiet backdrop in light and dark.
 const WALL = "#1d4a2c", DEEP = "#14351f", LEAF = "#2f8f4e", SUN = "#f6b93b", PAPER = "#f4dc6b", CREAM = "#fffdf2";
 const RED = "#d9432f", WOOD = "#c9682a", WOOD_LIGHT = "#e08a3c", SKY = "#bfe3d0", TEA = "#b5651d", STEEL = "#cfd6da";
 
@@ -45,8 +45,8 @@ export function WelcomeBackdrop() {
   const [playing, setPlaying] = useState(true);
   return (
     <>
-      <div aria-hidden className="fixed inset-0 -z-10" style={{ background: WALL }}>
-        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className={`scene size-full opacity-45 ${playing ? "" : "paused"}`}>
+      <div aria-hidden className="fixed inset-0 -z-10" style={{ background: "var(--paper)" }}>
+        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className={`scene size-full opacity-25 ${playing ? "" : "paused"}`}>
           {/* Scene one: a table laid with food, under swaying lamps. */}
           <g className="act act-a">
             <rect width="1600" height="900" fill={WALL} />
@@ -127,7 +127,6 @@ export function WelcomeBackdrop() {
             ))}
           </g>
         </svg>
-        <div className="absolute inset-0 hidden dark:block" style={{ background: "color-mix(in srgb, var(--shadow) 50%, transparent)" }} />
       </div>
       <button type="button" onClick={() => setPlaying(!playing)} className="fixed right-3 bottom-3 z-10 min-h-11 rounded-md border-2 border-ink bg-card px-3 text-sm font-semibold shadow-stamp-sm hover:bg-soft motion-reduce:hidden">
         {playing ? "Pause animation" : "Play animation"}

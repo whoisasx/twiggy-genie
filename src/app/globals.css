@@ -1,58 +1,58 @@
 @import "tailwindcss";
 
-/* The look: a page from a kirana shop's cash memo. Yellow duplicate paper, green ink, one red rubber stamp. */
+/* The look: a bill on cream paper. Bottle-green ink for the one main action, one red rubber stamp, nothing else loud. */
 :root {
   color-scheme: light dark;
-  --paper: #f4dc6b;
-  --card: #fffdf2;
-  --ink: #14351f;
-  --muted: #3f5a43;
-  --line: #c9a93a;
-  --rule: #b9d3b0;
-  --soft: #faefb5;
-  --pen: #0e6b3a;
+  --paper: #f7f3e8;
+  --card: #fffefa;
+  --ink: #1c2b22;
+  --muted: #5c675c;
+  --line: #ddd5c0;
+  --rule: #e3ddca;
+  --soft: #ece6d5;
+  --pen: #14532d;
   --on-pen: #ffffff;
   --stamp: #b3141a;
   --danger: #9c1218;
   --ok: #0b5c2c;
-  --shadow: #14351f;
+  --shadow: #1c2b22;
 }
 
 /* Dark colours. The theme button sets data-theme on <html>; without it the device setting decides. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #12261a;
-  --card: #1b3525;
-  --ink: #f6e9a8;
-  --muted: #b9c9a6;
-  --line: #3a5a43;
-  --rule: #3a5a43;
-  --soft: #24452f;
-  --pen: #f2d24b;
-  --on-pen: #12261a;
+  --paper: #141a16;
+  --card: #1c2520;
+  --ink: #f1ecdd;
+  --muted: #a9b3a6;
+  --line: #34403a;
+  --rule: #2c3731;
+  --soft: #243029;
+  --pen: #8fd3a4;
+  --on-pen: #10241a;
   --stamp: #ff8a7a;
   --danger: #ff9a9a;
   --ok: #7fdc9a;
-  --shadow: #08130d;
+  --shadow: #07100b;
 }
 
 :root[data-theme="light"] { color-scheme: light; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --paper: #12261a;
-    --card: #1b3525;
-    --ink: #f6e9a8;
-    --muted: #b9c9a6;
-    --line: #3a5a43;
-    --rule: #3a5a43;
-    --soft: #24452f;
-    --pen: #f2d24b;
-    --on-pen: #12261a;
+    --paper: #141a16;
+    --card: #1c2520;
+    --ink: #f1ecdd;
+    --muted: #a9b3a6;
+    --line: #34403a;
+    --rule: #2c3731;
+    --soft: #243029;
+    --pen: #8fd3a4;
+    --on-pen: #10241a;
     --stamp: #ff8a7a;
     --danger: #ff9a9a;
     --ok: #7fdc9a;
-    --shadow: #08130d;
+    --shadow: #07100b;
   }
 }
 

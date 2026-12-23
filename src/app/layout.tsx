@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: { title: "Twiggy Genie", description, type: "website", siteName: "Twiggy Genie" },
 };
 
-export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4dc6b" }, { media: "(prefers-color-scheme: dark)", color: "#12261a" }],
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f7f3e8" }, { media: "(prefers-color-scheme: dark)", color: "#141a16" }],
   interactiveWidget: "resizes-content", // On Android the page shrinks above the keyboard, so the text box stays in view.
 };
 

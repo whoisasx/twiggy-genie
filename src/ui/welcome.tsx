@@ -49,7 +49,7 @@ export function Welcome() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 pb-16 sm:px-8">
       <WelcomeBackdrop />
-      <header className="mt-3 flex items-center justify-between bg-paper px-4 py-2 shadow-stamp-sm">
+      <header className="mt-3 flex items-center justify-between bg-card px-4 py-2 shadow-stamp-sm">
         <Logo />
         <nav className="flex items-center gap-1">
           <ThemeButton />
@@ -59,7 +59,7 @@ export function Welcome() {
       </header>
 
       <main className="grid flex-1 content-center gap-x-12 gap-y-12 py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
-        <section className="bg-paper p-5 shadow-stamp sm:p-8">
+        <section className="bg-card p-5 shadow-stamp sm:p-8">
           <h1 className="sign text-[clamp(3.5rem,13vw,8rem)] text-balance">Bolo, kya <span className="text-pen">khaoge?</span></h1>
           <p className="mt-5 max-w-xl text-xl leading-snug">
             Say what you feel like eating. Genie finds it, writes up the bill, and orders <strong>only after your yes</strong>.
@@ -83,7 +83,7 @@ export function Welcome() {
         <SampleBill />
       </main>
 
-      <footer className="mb-3 grid gap-x-10 gap-y-3 bg-paper px-5 py-5 text-sm shadow-stamp-sm sm:grid-cols-3">
+      <footer className="mb-3 grid gap-x-10 gap-y-3 bg-card px-5 py-5 text-sm shadow-stamp-sm sm:grid-cols-3">
         <p><strong className="block">The server checks, not the AI.</strong>Your diet, allergies and budget are rules in code. No clever sentence talks past them.</p>
         <p><strong className="block">English, Hinglish or your voice.</strong>“Bhai do plate pav bhaji mangwa do” works.</p>
         <p><strong className="block">Also an MCP server.</strong>Order from Claude, Cursor or your own assistant, under the same rules.</p>
@@ -134,7 +134,7 @@ function SampleBill() {
         </div>
         <p className="mt-4 rounded-md bg-pen px-4 py-2.5 text-center text-lg font-semibold text-on-pen">Place order for {rupees(272)}</p>
       </div>
-      <figcaption className="mx-auto mt-3 w-fit bg-paper px-3 py-1 text-center text-sm">An example. Nothing is ordered until you press the button or say yes.</figcaption>
+      <figcaption className="mx-auto mt-3 w-fit bg-card px-3 py-1 text-center text-sm">An example. Nothing is ordered until you press the button or say yes.</figcaption>
     </figure>
   );
 }
