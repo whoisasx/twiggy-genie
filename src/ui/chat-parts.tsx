@@ -242,23 +242,31 @@ function useVoice(onWords: (text: string) => void) {
 }
 
 /** The text box: the heaviest thing on the screen, with the mic and send inside it. */
-export function Composer({ draft, setDraft, busy, onSend, placeholder, inputRef, big = false }: {
+export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = false, inputRef, big = false }: {
   draft: string; setDraft: (text: string) => void; busy: boolean; onSend: (text: string) => void; placeholder: string;
-  inputRef?: RefObject<HTMLTextAreaElement | null>; big?: boolean;
+  /** When true the placeholder is a real request: Tab writes it into the empty box. */
+  fill?: boolean; inputRef?: RefObject<HTMLTextAreaElement | null>; big?: boolean;
 }) {
   const voice = useVoice(setDraft);
   const submit = (event: FormEvent) => { event.preventDefault(); onSend(draft); };
+  const canFill = fill && !draft && !voice.listening;
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Tab" && !event.shiftKey && canFill) {
+      event.preventDefault();
+      setDraft(placeholder);
+      return;
+    }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       onSend(draft);
     }
   };
   return (
-    <form onSubmit={submit} className="flex items-end gap-1 rounded-lg border-2 border-ink bg-card p-1.5 shadow-stamp focus-within:border-pen">
+    <form onSubmit={submit} className="flex items-end gap-2 rounded-lg border-2 border-ink bg-card p-2 shadow-stamp focus-within:border-pen">
       <textarea ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} rows={1} maxLength={1000} aria-label="Message to Genie"
         placeholder={voice.listening ? "Listening…" : placeholder}
         className={`field-sizing-content max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 outline-none placeholder:text-muted ${big ? "text-lg" : ""}`} />
+      {canFill && <kbd aria-hidden className="mb-2.5 hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-sans text-xs text-muted sm:block">Tab</kbd>}
       {voice.supported && (
         <button type="button" onClick={voice.toggle} aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Speak your order"}
           title={voice.listening ? "Stop listening" : "Speak your order"} className={`grid size-11 shrink-0 place-items-center rounded-md hover:bg-soft ${voice.listening ? "animate-pulse bg-soft text-danger" : ""}`}>

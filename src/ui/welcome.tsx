@@ -65,7 +65,7 @@ export function Welcome() {
             Say what you feel like eating. Genie finds it, writes up the bill, and orders <strong>only after your yes</strong>.
           </p>
           <div className="mt-7 max-w-xl">
-            <Composer draft={craving} setDraft={setCraving} busy={busy} onSend={tryDemo} big placeholder="Something spicy under ₹300, within 45 minutes" />
+            <Composer draft={craving} setDraft={setCraving} busy={busy} onSend={tryDemo} big fill placeholder="Something spicy under ₹300, within 45 minutes" />
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <Button className="px-6 text-lg" disabled={busy} onClick={() => tryDemo(craving)}>{busy && !mode ? "Opening…" : "Try it, no sign-up"}</Button>
               <p className="max-w-xs text-sm text-muted">You get a sample profile: vegetarian, peanut allergy, ₹500 budget, Bengaluru.</p>

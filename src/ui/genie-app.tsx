@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { Allergen } from "../domain/types";
 import { applyEvent, type ChatItem, type FoundDish, type GenieEvent, type Preview } from "../genie/events";
 import type { CartView } from "../services/cart";
@@ -8,6 +8,7 @@ import type { OrderView } from "../services/orders";
 import { api, sendMessage } from "./api";
 import { CartPanel } from "./cart-panel";
 import { Bill, Composer, FoundList, Steps } from "./chat-parts";
+import { DRAWINGS } from "./drawings";
 import { ConnectAssistant, ProfileEditor } from "./dialogs";
 import { OrderCard } from "./order-card";
 import { Button, Dialog, Logo, RichText, ThemeButton, rupees } from "./parts";
@@ -25,6 +26,12 @@ function forHour(hour: number): { greeting: string; ideas: string[] } {
 }
 
 /** Where the welcome page leaves what the visitor typed before they had an account. */
+/** The first screen's tiles: a drawing, a label, and what tapping it asks Genie. They match the cuisines in the data. */
+const CRAVINGS: [drawing: string, label: string, ask: string][] = [
+  ["dosa", "South Indian", "South Indian, best rated"], ["pot", "Biryani", "A good biryani"], ["bun", "Street food", "Street food, something filling"],
+  ["noodles", "Chinese", "Chinese, not too spicy"], ["sweet", "Desserts", "Kuch meetha khana hai"], ["salad", "Healthy", "Something light and healthy"],
+];
+
 export const FIRST_MESSAGE = "twiggy:first-message";
 
 const isActive = (order: OrderView) => order.status !== "DELIVERED" && order.status !== "CANCELLED";
@@ -224,13 +231,21 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
       <main className="flex min-h-0 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6"
           onScroll={(event) => { const area = event.currentTarget; following.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80; }}>
-          <div className={`mx-auto max-w-2xl space-y-3 ${fresh ? "flex min-h-full flex-col justify-end" : ""}`}>
+          <div className={`mx-auto max-w-2xl space-y-3 ${fresh ? "flex min-h-full flex-col justify-center" : ""}`}>
             {fresh && (
               <div className="pb-2">
                 <h2 className="sign min-h-[2em] text-6xl text-balance sm:text-7xl">{moment?.greeting ?? ""}</h2>
                 <button type="button" onClick={() => setOpen("profile")} className="mt-4 text-left text-muted sm:hidden">
                   Delivering to <span className="font-semibold text-ink underline decoration-dotted underline-offset-4">{profile.address}, {profile.city}</span>
                 </button>
+                <ul className="mt-8 grid grid-cols-3 gap-2 sm:gap-3" aria-label="Pick a craving">
+                  {CRAVINGS.map(([key, label, ask], i) => (
+                    <li key={key}><button type="button" disabled={locked} onClick={() => send(ask)} className="group flex w-full flex-col items-center gap-2 rounded-lg border-[1.5px] border-line bg-card px-2 py-4 font-semibold transition hover:-translate-y-0.5 hover:border-ink hover:shadow-stamp-sm sm:py-5">
+                      <svg aria-hidden viewBox="0 0 48 48" className="sketch-once size-12 text-pen sm:size-16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ "--d": `${i * 0.15}s` } as CSSProperties}>{DRAWINGS[key]}</svg>
+                      <span className="text-sm sm:text-base">{label}</span>
+                    </button></li>
+                  ))}
+                </ul>
                 {usual && (
                   <div className="mt-8 flex items-center gap-4 border-y-2 border-ink py-3">
                     <p className="min-w-0 flex-1 leading-snug">
@@ -292,8 +307,8 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
                 <span className="underline underline-offset-4">{count > 0 ? "View cart" : "Track order"}</span>
               </button>
             )}
-            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} inputRef={box} big={fresh}
-              placeholder={fresh ? "Masala dosa under ₹200, jaldi…" : billOpen ? "Say yes, or what to change" : "Tell Genie what you want"} />
+            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} inputRef={box} big={fresh} fill
+              placeholder={fresh ? "Masala dosa under ₹300, jaldi" : billOpen ? "Yes, place the order" : choosing ? "Add the first one" : "Kuch spicy, ₹300 ke andar"} />
           </div>
         </div>
       </main>

@@ -162,6 +162,13 @@ input[type="number"] {
 }
 
 
+/* Scrollbars: a thin quiet thumb, no track. */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+/* The craving tiles on the first chat screen: each drawing is sketched in once. */
+.sketch-once * { stroke-dasharray: 170; stroke-dashoffset: 170; animation: sketch-once 1.4s ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes sketch-once { to { stroke-dashoffset: 0; } }
+
 /* The welcome page's backdrop: each drawing is sketched in, held, faded, and drawn again on a 15 second loop. */
 .sketches svg * { stroke-dasharray: 170; stroke-dashoffset: 170; animation: sketch 15s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .sketches.paused svg * { animation-play-state: paused; }
@@ -177,5 +184,5 @@ input[type="number"] {
     animation: none !important;
     transition: none !important;
   }
-  .sketches svg * { stroke-dashoffset: 0; }
+  .sketches svg *, .sketch-once * { stroke-dashoffset: 0; }
 }
