@@ -226,3 +226,12 @@ an order was placed told the user "your cart is safe". Search found nothing for 
 **Where AI is deliberately not used:** allergy, diet, price and confirmation rules are ordinary code, and so is the eval scoring.
 
 The app itself uses Claude Haiku 5.5 for the chat.
+
+## Footage
+
+The welcome page plays a 16 second loop cut from four free Pexels clips (Pexels licence, no credit required):
+[dosa on a griddle](https://www.pexels.com/video/dosa-preparation-on-hot-griddle-36747875/),
+[a Kolkata chai stall](https://www.pexels.com/video/street-vendor-preparing-traditional-kolkata-chai-32355849/),
+[skewers over flame](https://www.pexels.com/video/cooking-of-indian-food-9574814/) and
+[a biryani pot](https://www.pexels.com/video/chef-preparing-traditional-biryani-dish-34242290/).
+A still picture shows instead for reduced-motion settings, data saver, slow connections and phones that refuse autoplay.
