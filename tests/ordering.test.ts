@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dishes, orders, restaurants } from "@/db/schema";
 import { createTestUser, updateProfile } from "@/services/accounts";
 import { addToCart, updateCart, viewCart } from "@/services/cart";
-import { getMenu, openCuisines, searchRestaurants } from "@/services/catalogue";
+import { getMenu, openCuisines, readQuery, searchRestaurants } from "@/services/catalogue";
 import { cancelOrder, listOrders, placeOrder, previewOrder, trackOrder } from "@/services/orders";
 import { testDatabase } from "./helpers";
 
@@ -202,6 +202,29 @@ describe("placing an order", () => {
     const fresh = await previewOrder(t.db, user.id);
     await expect(place(user.id, fresh.confirmation_id, both)).rejects.toMatchObject({ code: "APPROVAL_REQUIRED" });
     await place(user.id, fresh.confirmation_id, both);
+  });
+  it("understands a whole request typed into the search box", async () => {
+    expect(readQuery("order something spicy under 300 that arrives in 30 minutes"))
+      .toEqual({ words: [], hints: { max_price: 300, max_eta_minutes: 30, min_spice: 3 } });
+    expect(readQuery("cheap jain desserts below ₹150")).toEqual({ words: ["dessert"], hints: { max_price: 150, jain_only: true, sort_by: "price" } });
+    expect(readQuery("not too spicy veg biryani, fast")).toEqual({ words: ["biryani"], hints: { max_spice: 1, veg_only: true, sort_by: "eta" } });
+    expect(readQuery("Chicken 65")).toEqual({ words: ["chicken"], hints: {} });
+    expect(readQuery("paneer biryanis")).toEqual({ words: ["paneer", "biryani"], hints: {} });
+
+    const user = await newUser();
+    const plain = await searchRestaurants(t.db, user, { query: "dosa" });
+    const spicy = await searchRestaurants(t.db, user, { query: "spicy dosa under 300" });
+    expect(plain.filters_read_from_query).toBeUndefined();
+    expect(spicy.filters_read_from_query).toEqual({ max_price: 300, min_spice: 3 });
+    const found = spicy.restaurants.flatMap((restaurant) => restaurant.matching_dishes);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((dish) => /dosa/i.test(dish.name) && dish.price <= 300 && dish.spice_level >= 3)).toBe(true);
+    // A filter the caller sets itself is not overruled by the query text.
+    const own = await searchRestaurants(t.db, user, { query: "spicy dosa", min_spice: 5 });
+    expect(own.filters_read_from_query).toBeUndefined();
+    const jain = await searchRestaurants(t.db, user, { query: "jain food" });
+    expect(jain.restaurants.flatMap((restaurant) => restaurant.matching_dishes).every((dish) => dish.jain_friendly && dish.veg_type === "veg")).toBe(true);
+    expect(jain.total_restaurants).toBeGreaterThan(0);
   });
   it("can't preview an empty cart", async () => {
     await expect(previewOrder(t.db, (await newUser()).id)).rejects.toMatchObject({ code: "EMPTY_CART" });

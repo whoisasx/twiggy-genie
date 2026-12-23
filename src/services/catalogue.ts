@@ -15,7 +15,7 @@ const MAX_DISHES_EACH = 4;
 
 export const searchInput = z.object({
   query: z.string().trim().max(100).optional()
-    .describe("Dish, cuisine or restaurant name, for example 'paneer biryani'. Leave out words like spicy or cheap; use the filters."),
+    .describe("Dish, cuisine or restaurant name, for example 'paneer biryani'. Prefer the filters for spice, price and time. Words like 'spicy' or 'under 300' in here are turned into filters for you."),
   cuisine: z.string().trim().max(50).optional()
     .describe("South Indian, North Indian, Chinese, Biryani, Street Food, Healthy, Desserts or Seafood."),
   veg_only: z.boolean().optional().describe("Only vegetarian dishes. The user's own diet is always applied."),
@@ -27,13 +27,48 @@ export const searchInput = z.object({
   sort_by: z.enum(["rating", "price", "eta"]).optional().describe("Defaults to rating."),
 });
 
-const FILLER = new Set(["a", "an", "the", "some", "any", "and", "or", "with", "for", "of", "me", "food", "dish", "dishes", "restaurant"]);
+/** Words that say nothing about which dish is wanted. */
+const FILLER = new Set([
+  "a", "an", "the", "some", "any", "and", "or", "with", "for", "of", "me", "my", "i", "to", "in", "is", "it", "that", "this", "please",
+  "food", "dish", "dishes", "item", "items", "restaurant", "restaurants", "place", "places", "order", "get", "want", "need", "find", "show",
+  "give", "have", "like", "something", "anything", "good", "nice", "best", "tasty", "great", "light", "heavy", "meal", "lunch", "dinner",
+  "breakfast", "snack", "snacks", "tonight", "today", "now", "near", "nearby", "delivery", "deliver", "delivered", "arrive", "arrives",
+  "only", "one", "two", "plate", "plates", "portion", "portions", "rupee", "rupees", "rs", "inr", "minute", "minutes", "min", "mins", "no",
+]);
 
-/** "2 biryanis" and "biryani" should find the same dishes. */
-function searchWords(query: string): string[] {
-  return query.toLowerCase().split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word && !FILLER.has(word))
+type Hints = Partial<Pick<z.infer<typeof searchInput>, "max_price" | "max_eta_minutes" | "min_spice" | "max_spice" | "veg_only" | "sort_by">>
+  & { jain_only?: boolean };
+
+/**
+ * An assistant we have never met may put the whole request in the query: "cheap spicy biryani
+ * under 300 in 30 minutes". Those words are not in any dish name, so they are read as filters
+ * and taken out. What is left is the food.
+ */
+export function readQuery(query: string): { words: string[]; hints: Hints } {
+  const hints: Hints = {};
+  let text = ` ${query.toLowerCase().replace(/[₹,]/g, " ")} `;
+  const take = (pattern: RegExp, found: (match: RegExpMatchArray) => void) => {
+    text = text.replace(pattern, (...match) => {
+      found(match as unknown as RegExpMatchArray);
+      return " ";
+    });
+  };
+  take(/\b(?:under|below|within|upto|up to|less than|max|maximum|at most)\s+(?:rs\.?\s*|inr\s*)?(\d{2,6})\s*(min|mins|minutes)?\b/g, (match) => {
+    if (match[2]) hints.max_eta_minutes = Number(match[1]);
+    else hints.max_price = Number(match[1]);
+  });
+  take(/\b(?:in|within)?\s*(\d{1,3})\s*(?:min|mins|minutes)\b/g, (match) => { hints.max_eta_minutes = Number(match[1]); });
+  take(/\b(?:not|non|less|no|low)[\s-]+(?:too\s+)?(?:spicy|spice|teekha|hot)\b|\bmild\b/g, () => { hints.max_spice = 1; });
+  take(/\b(?:very\s+|extra\s+)?(?:spicy|teekha|tikha)\b/g, () => { hints.min_spice = 3; });
+  take(/\b(?:pure\s+)?(?:veg|vegetarian)\b/g, () => { hints.veg_only = true; });
+  take(/\bjain\b/g, () => { hints.jain_only = true; });
+  take(/\b(?:cheap|cheapest|budget|affordable|sasta|inexpensive)\b/g, () => { hints.sort_by = "price"; });
+  take(/\b(?:quick|quickest|fast|fastest|jaldi|asap)\b/g, () => { hints.sort_by = "eta"; });
+  const words = text.split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word && !FILLER.has(word) && !/^\d+$/.test(word))
+    // "2 biryanis" and "biryani" should find the same dishes.
     .map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word));
+  return { words, hints };
 }
 
 const hasAll = (text: string, words: string[]) => words.every((word) => text.toLowerCase().includes(word));
@@ -79,8 +114,11 @@ export async function openCuisines(db: Database, city: User["city"]): Promise<st
 }
 
 export async function searchRestaurants(db: Database, user: User, input: unknown) {
-  const filters = parseInput(searchInput, input);
-  const words = searchWords(filters.query ?? "");
+  const asked = parseInput(searchInput, input);
+  const { words, hints } = readQuery(asked.query ?? "");
+  // A filter the caller set itself always wins over one read from the query text.
+  const understood = Object.fromEntries(Object.entries(hints).filter(([name]) => asked[name as keyof typeof asked] === undefined));
+  const filters: typeof asked & Hints = { ...asked, ...understood };
   const cuisine = filters.cuisine?.toLowerCase();
 
   // One city is 20 restaurants and 500 dishes, so filtering here is quick and reuses the tested safety rules.
@@ -96,6 +134,7 @@ export async function searchRestaurants(db: Database, user: User, input: unknown
     return hasAll(text, words)
       && (!cuisine || restaurant.cuisine.toLowerCase().includes(cuisine))
       && (!filters.veg_only || dish.vegType === "veg")
+      && (!filters.jain_only || (dish.vegType === "veg" && dish.jainFriendly))
       && (filters.max_price === undefined || dish.price <= filters.max_price)
       && (filters.min_rating === undefined || restaurant.rating >= filters.min_rating)
       && (filters.max_eta_minutes === undefined || eta <= filters.max_eta_minutes)
@@ -139,6 +178,7 @@ export async function searchRestaurants(db: Database, user: User, input: unknown
     hidden_dishes: hiddenForSafety,
     closed_restaurants: [...closed].map(([id, name]) => ({ id, name })),
     other_ideas: sorted.length > 0 ? undefined : otherIdeas(rows, user, filters),
+    filters_read_from_query: Object.keys(understood).length > 0 ? understood : undefined,
   };
 }
 
