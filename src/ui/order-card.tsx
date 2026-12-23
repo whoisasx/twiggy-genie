@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { OrderView } from "../services/orders";
 import { Button, rupees } from "./parts";
 
@@ -10,6 +11,7 @@ const STEP_NAMES: Record<string, string> = {
 export function OrderCard({ order, onCancel, busy }: { order: OrderView; onCancel?: () => void; busy?: boolean }) {
   const at = order.steps.indexOf(order.status as (typeof order.steps)[number]);
   const cancelled = order.status === "CANCELLED";
+  const [asking, setAsking] = useState(false);
   return (
     <section aria-label={`Order from ${order.restaurant.name}`} className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-baseline justify-between gap-3">
@@ -23,7 +25,13 @@ export function OrderCard({ order, onCancel, busy }: { order: OrderView; onCance
       )}
       <p className="text-muted">{order.restaurant.name} · {rupees(order.total)}</p>
       <p className="text-sm text-muted">{order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}</p>
-      {onCancel && order.can_cancel && <Button look="quiet" className="mt-3" disabled={busy} onClick={onCancel}>Cancel order</Button>}
+      {onCancel && order.can_cancel && (asking ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="font-semibold">Cancel this order?</span>
+          <Button look="quiet" disabled={busy} onClick={() => { setAsking(false); onCancel(); }}>Yes, cancel it</Button>
+          <Button look="quiet" onClick={() => setAsking(false)}>Keep it</Button>
+        </div>
+      ) : <Button look="quiet" className="mt-3" disabled={busy} onClick={() => setAsking(true)}>Cancel order</Button>)}
     </section>
   );
 }

@@ -214,6 +214,15 @@ export async function createTestUser(db: Database, input: unknown, now = new Dat
   return { user, warnings, ...(await issueToken(db, user.id, "mcp", now)) };
 }
 
+/** For the "Try the demo" button: a throwaway account with a profile that shows the guardrails at work. */
+export async function createDemoUser(db: Database, now = new Date()) {
+  const city: City = "Bengaluru";
+  const [user] = await db.insert(users).values({
+    diet: "veg", allergens: ["peanut"], city, address: "Demo address, MG Road", ...CITY_CENTRES[city], budget: 500,
+  }).returning();
+  return { user, ...(await issueToken(db, user.id, "session", now)) };
+}
+
 /** What the browser and the AI may see. Never includes the password hash. */
 export function publicProfile(user: User) {
   return {

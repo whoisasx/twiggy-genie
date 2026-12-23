@@ -38,14 +38,19 @@ export function Dialog({ title, open, onClose, children }: { title: string; open
   );
 }
 
-/** Shows **bold** and "- " lists. Everything else stays plain text, so replies can't inject HTML. */
+const BULLET = /^\s*(?:[-•*]|\d+[.)])\s+/;
+
+/** Shows **bold**, *italic*, lists and headings. Everything else stays plain text, so replies can't inject HTML. */
 export function RichText({ text }: { text: string }) {
-  const bold = (line: string) => line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+  const italic = (part: string) => part.split(/(?<![*\w])\*([^*\n]+?)\*(?![*\w])/g).map((piece, i) => (i % 2 ? <em key={i}>{piece}</em> : piece));
+  const bold = (line: string) => line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : <span key={i}>{italic(part)}</span>));
   const blocks: { list: boolean; lines: string[] }[] = [];
-  for (const line of text.trim().split("\n")) {
-    const list = /^\s*[-•]\s+/.test(line);
+  for (const raw of text.trim().split("\n")) {
+    // A heading becomes a bold line. The chat is too narrow for real headings.
+    const line = raw.replace(/^\s*#{1,6}\s+(.+?)\s*$/, (_, title: string) => (title.includes("**") ? title : `**${title}**`));
+    const list = BULLET.test(line);
     const last = blocks.at(-1);
-    const content = list ? line.replace(/^\s*[-•]\s+/, "") : line;
+    const content = list ? line.replace(BULLET, "") : line;
     if (!line.trim()) blocks.push({ list: false, lines: [] });
     else if (last && last.list === list && last.lines.length > 0) last.lines.push(content);
     else blocks.push({ list, lines: [content] });

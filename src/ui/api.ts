@@ -29,10 +29,16 @@ export async function sendMessage(message: string, onEvent: (event: GenieEvent) 
     const lines = (waiting + value).split("\n");
     waiting = lines.pop() ?? "";
     for (const line of lines) {
-      const event = JSON.parse(line) as GenieEvent;
+      let event: GenieEvent;
+      try {
+        event = JSON.parse(line) as GenieEvent;
+      } catch {
+        // Not one of our lines: the host cut the reply off and sent its own error page.
+        throw new Error("Genie took too long and the reply was cut off. Nothing was ordered unless you see an order card. Please try again.");
+      }
       if (event.type === "done") finished = true;
       onEvent(event);
     }
   }
-  if (!finished) throw new Error("The connection was lost. Reload the page to see the latest chat.");
+  if (!finished) throw new Error("The connection was lost before Genie finished. Please try again.");
 }
