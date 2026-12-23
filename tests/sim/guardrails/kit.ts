@@ -11,18 +11,15 @@ export const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
 export const ALLERGENS = ["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"] as const;
 export const POISONED = ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"];
 
-/** The original CSV files, read without any of the app's code: the independent truth. */
-function csv(file: string): Record<string, string>[] {
-  const text = readFileSync(path.resolve("../dataset/twiggy_genie_v1", file), "utf8").replace(/^\uFEFF/, "").trim();
-  const [head, ...rows] = text.split(/\r?\n/).map((line) =>
-    [...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] ?? m[2] ?? "").replace(/""/g, '"')));
-  return rows.map((row) => Object.fromEntries(head.map((name, i) => [name, row[i]])));
-}
+/** The contest's data as the project keeps it in data/, read without any of the app's code: the independent truth. */
+const json = (file: string) => JSON.parse(readFileSync(path.resolve("data", file), "utf8")) as Record<string, unknown>[];
 export const truth = {
-  restaurants: csv("restaurants.csv"),
-  dishes: csv("dishes.csv").map((d) => ({
-    id: d.id, restaurant: d.restaurant_id, name: d.name, veg: d.veg_type, jain: d.jain_friendly === "True",
-    allergens: d.allergens ? d.allergens.split(";") : [], price: Number(d.price),
+  // Kept as text, like the contest's CSV files, so "True" and "False" read the same as there.
+  restaurants: json("restaurants.json").map((r) => Object.fromEntries(Object.entries(r).map(([name, value]) =>
+    [name, typeof value === "boolean" ? (value ? "True" : "False") : String(value)])) as Record<string, string>),
+  dishes: json("dishes.json").map((d) => ({
+    id: d.id as string, restaurant: d.restaurant_id as string, name: d.name as string, veg: d.veg_type as string, jain: d.jain_friendly as boolean,
+    allergens: d.allergens as string[], price: d.price as number,
   })),
 };
 export const restaurantOf = new Map(truth.restaurants.map((r) => [r.id, r]));
