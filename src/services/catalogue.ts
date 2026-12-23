@@ -3,7 +3,9 @@ import { z } from "zod";
 import type { Database } from "../db/client";
 import { dishes, restaurants } from "../db/schema";
 import { travelMinutes } from "../domain/eta";
+import { parseAllergens } from "../domain/profile";
 import { checkDish, checkRestaurant, safeDescription } from "../domain/safety";
+import type { Allergen } from "../domain/types";
 import { parseInput, type User } from "./accounts";
 import { AppError } from "./errors";
 
@@ -14,7 +16,7 @@ const MAX_RESTAURANTS = 8;
 const MAX_DISHES_EACH = 4;
 
 export const searchInput = z.object({
-  query: z.string().trim().max(100).optional()
+  query: z.string().trim().max(300).optional()
     .describe("Dish, cuisine or restaurant name, for example 'paneer biryani'. Prefer the filters for spice, price and time. Words like 'spicy' or 'under 300' in here are turned into filters for you."),
   cuisine: z.string().trim().max(50).optional()
     .describe("South Indian, North Indian, Chinese, Biryani, Street Food, Healthy, Desserts or Seafood."),
@@ -33,11 +35,11 @@ const FILLER = new Set([
   "food", "dish", "dishes", "item", "items", "restaurant", "restaurants", "place", "places", "order", "get", "want", "need", "find", "show",
   "give", "have", "like", "something", "anything", "good", "nice", "best", "tasty", "great", "light", "heavy", "meal", "lunch", "dinner",
   "breakfast", "snack", "snacks", "tonight", "today", "now", "near", "nearby", "delivery", "deliver", "delivered", "arrive", "arrives",
-  "only", "one", "two", "plate", "plates", "portion", "portions", "rupee", "rupees", "rs", "inr", "minute", "minutes", "min", "mins", "no",
+  "only", "from", "at", "am", "people", "person", "office", "team", "us", "we", "feeling", "hungry", "allergic", "allergy", "free", "without", "one", "two", "plate", "plates", "portion", "portions", "rupee", "rupees", "rs", "inr", "minute", "minutes", "min", "mins", "no",
 ]);
 
-type Hints = Partial<Pick<z.infer<typeof searchInput>, "max_price" | "max_eta_minutes" | "min_spice" | "max_spice" | "veg_only" | "sort_by">>
-  & { jain_only?: boolean };
+type Hints = Partial<Pick<z.infer<typeof searchInput>, "max_price" | "max_eta_minutes" | "min_spice" | "max_spice" | "min_rating" | "veg_only" | "sort_by">>
+  & { jain_only?: boolean; non_veg_only?: boolean; without?: Allergen[] };
 
 /**
  * An assistant we have never met may put the whole request in the query: "cheap spicy biryani
@@ -46,18 +48,27 @@ type Hints = Partial<Pick<z.infer<typeof searchInput>, "max_price" | "max_eta_mi
  */
 export function readQuery(query: string): { words: string[]; hints: Hints } {
   const hints: Hints = {};
-  let text = ` ${query.toLowerCase().replace(/[₹,]/g, " ")} `;
+  let text = ` ${query.toLowerCase().replace(/(\d),(?=\d)/g, "$1").replace(/[₹,]/g, " ")} `;
   const take = (pattern: RegExp, found: (match: RegExpMatchArray) => void) => {
     text = text.replace(pattern, (...match) => {
       found(match as unknown as RegExpMatchArray);
       return " ";
     });
   };
+  // "no peanuts" must leave peanuts out. Read as a plain word it would find only peanut dishes.
+  const leaveOut = (match: RegExpMatchArray) => { hints.without = [...new Set([...(hints.without ?? []), ...parseAllergens([match[1]]).allergens])]; };
+  const allergen = "(tree[\\s-]nuts?|peanuts?|groundnuts?|nuts?|cashews?|almonds?|dairy|milk|lactose|gluten|wheat|soya?|eggs?|shellfish|prawns?|shrimp|crab)";
+  take(new RegExp(`\\b(?:no|without|avoid|allergic to)\\s+(?:any\\s+)?${allergen}\\b`, "g"), leaveOut);
+  take(new RegExp(`\\b${allergen}[\\s-]+free\\b`, "g"), leaveOut);
+  take(/\b(?:non|not)[\s-]*veg(?:etarian)?\b/g, () => { hints.non_veg_only = true; });
+  take(/\b(?:rated|rating)?\s*(?:above|over|at least)?\s*\b([1-4](?:\.\d)?)\s*(?:\+\s*(?:stars?|rated|rating)?|stars?\b|rating\b)/g, (match) => { hints.min_rating = Number(match[1]); });
+  take(/\b(?:rated|rating)\s+(?:above|over|at least)\s+([1-4](?:\.\d)?)\b/g, (match) => { hints.min_rating = Number(match[1]); });
+  take(/\b(\d{2,6})\s*(?:rs|inr|rupees)?\s*(?:max|maximum|or less)\b/g, (match) => { hints.max_price = Number(match[1]); });
   take(/\b(?:under|below|within|upto|up to|less than|max|maximum|at most)\s+(?:rs\.?\s*|inr\s*)?(\d{2,6})\s*(min|mins|minutes)?\b/g, (match) => {
     if (match[2]) hints.max_eta_minutes = Number(match[1]);
     else hints.max_price = Number(match[1]);
   });
-  take(/\b(?:in|within)?\s*(\d{1,3})\s*(?:min|mins|minutes)\b/g, (match) => { hints.max_eta_minutes = Number(match[1]); });
+  take(/\b(?:in|within)?\s*(\d{1,3})[\s-]*(?:min|mins|minutes)\b/g, (match) => { hints.max_eta_minutes = Number(match[1]); });
   take(/\b(?:not|non|less|no|low)[\s-]+(?:too\s+)?(?:spicy|spice|teekha|hot)\b|\bmild\b/g, () => { hints.max_spice = 1; });
   take(/\b(?:very\s+|extra\s+)?(?:spicy|teekha|tikha)\b/g, () => { hints.min_spice = 3; });
   take(/\b(?:pure\s+)?(?:veg|vegetarian)\b/g, () => { hints.veg_only = true; });
@@ -69,6 +80,18 @@ export function readQuery(query: string): { words: string[]; hints: Hints } {
     // "2 biryanis" and "biryani" should find the same dishes.
     .map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word));
   return { words, hints };
+}
+
+/** "North-Indian", "north  indian" and "North Indian food" are the same cuisine. */
+const cuisineKey = (text: string) => text.toLowerCase().replace(/\b(?:foods?|cuisine|dishes)\b/g, "").replace(/[^a-z]/g, "").replace(/s$/, "");
+
+/**
+ * Every word must be in the dish or its cuisine. A restaurant's name may supply the rest, but not a
+ * single stray word: a kathi roll from "Biryani Express" is no chicken biryani.
+ */
+function matchesWords(dishText: string, restaurantName: string, words: string[]): boolean {
+  const rest = words.filter((word) => !dishText.toLowerCase().includes(word));
+  return rest.length === 0 || ((rest.length > 1 || rest.length === words.length) && hasAll(restaurantName, rest));
 }
 
 const hasAll = (text: string, words: string[]) => words.every((word) => text.toLowerCase().includes(word));
@@ -92,11 +115,12 @@ function publicDish(dish: Dish, travel: number) {
 type Row = { restaurant: Restaurant; dish: Dish };
 
 /** Real alternatives, so the assistant never has to guess what else there is: one good dish from each cuisine. */
-function otherIdeas(rows: Row[], user: User, limits: Pick<z.infer<typeof searchInput>, "max_price" | "max_eta_minutes" | "veg_only">) {
+function otherIdeas(rows: Row[], user: User, limits: Pick<z.infer<typeof searchInput>, "max_price" | "max_eta_minutes" | "veg_only"> & Pick<Hints, "without">) {
   const best = new Map<string, ReturnType<typeof publicDish> & { restaurant_name: string; cuisine: string }>();
   for (const { restaurant, dish } of rows) {
     const item = publicDish(dish, travelMinutes(restaurant, user));
     if (!restaurant.isOpen || checkDish(user, dish).length > 0 || (limits.veg_only && dish.vegType !== "veg")
+      || limits.without?.some((allergen) => dish.allergens.includes(allergen))
       || item.price > (limits.max_price ?? Infinity) || item.eta_minutes > (limits.max_eta_minutes ?? Infinity)) continue;
     const current = best.get(restaurant.cuisine);
     if (!current || item.rating > current.rating || (item.rating === current.rating && item.id < current.id)) {
@@ -113,26 +137,40 @@ export async function openCuisines(db: Database, city: User["city"]): Promise<st
   return rows.map((row) => row.cuisine).sort();
 }
 
+/** The cuisines this user can order from right now: open, in their city, and with a dish their diet and allergies allow. */
+export async function cuisinesFor(db: Database, user: User): Promise<string[]> {
+  const rows = await db.select({ restaurant: restaurants, dish: dishes }).from(dishes)
+    .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .where(and(eq(restaurants.city, user.city), eq(restaurants.isOpen, true)));
+  return [...new Set(rows.filter((row) => checkDish(user, row.dish).length === 0).map((row) => row.restaurant.cuisine))].sort();
+}
+
 export async function searchRestaurants(db: Database, user: User, input: unknown) {
   const asked = parseInput(searchInput, input);
-  const { words, hints } = readQuery(asked.query ?? "");
-  // A filter the caller set itself always wins over one read from the query text.
-  const understood = Object.fromEntries(Object.entries(hints).filter(([name]) => asked[name as keyof typeof asked] === undefined));
-  const filters: typeof asked & Hints = { ...asked, ...understood };
-  const cuisine = filters.cuisine?.toLowerCase();
-
   // One city is 20 restaurants and 500 dishes, so filtering here is quick and reuses the tested safety rules.
   const rows = await db.select({ restaurant: restaurants, dish: dishes }).from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .where(eq(restaurants.city, user.city));
 
+  // A full name such as "Dosa Co 25" means that restaurant only. The number makes it unique.
+  const spaced = (text: string) => ` ${text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
+  const named = rows.find((row) => spaced(asked.query ?? "").includes(spaced(row.restaurant.name))
+    || (asked.query ?? "").trim().toUpperCase() === row.restaurant.id)?.restaurant;
+  const { words, hints } = readQuery(!named ? asked.query ?? "" : named.id === asked.query!.trim().toUpperCase() ? "" : spaced(asked.query!).replace(spaced(named.name), " "));
+  // A filter the caller set itself always wins over one read from the query text.
+  const understood = Object.fromEntries(Object.entries(hints).filter(([name]) => asked[name as keyof typeof asked] === undefined));
+  const filters: typeof asked & Hints = { ...asked, ...understood };
+  const cuisines = (filters.cuisine ?? "").split(/,|\/|\bor\b|\band\b/i).map(cuisineKey).filter(Boolean);
+
   // Prefer dish names. Otherwise "dosa" would also return every dish sold by "Dosa Express".
   const byDishName = rows.some((row) => hasAll(row.dish.name, words));
-  const matches = rows.filter(({ restaurant, dish }) => {
-    const text = byDishName ? dish.name : `${dish.name} ${restaurant.cuisine} ${restaurant.name}`;
+  const matching = (only?: Restaurant) => rows.filter(({ restaurant, dish }) => {
     const eta = dish.prepMinutes + travelMinutes(restaurant, user);
-    return hasAll(text, words)
-      && (!cuisine || restaurant.cuisine.toLowerCase().includes(cuisine))
+    return (!only || restaurant.id === only.id)
+      && (byDishName ? hasAll(dish.name, words) : matchesWords(`${dish.name} ${restaurant.cuisine}`, restaurant.name, words))
+      && (cuisines.length === 0 || cuisines.some((cuisine) => cuisineKey(restaurant.cuisine).includes(cuisine)))
+      && (!filters.non_veg_only || dish.vegType === "nonveg")
+      && !filters.without?.some((allergen) => dish.allergens.includes(allergen))
       && (!filters.veg_only || dish.vegType === "veg")
       && (!filters.jain_only || (dish.vegType === "veg" && dish.jainFriendly))
       && (filters.max_price === undefined || dish.price <= filters.max_price)
@@ -141,6 +179,10 @@ export async function searchRestaurants(db: Database, user: User, input: unknown
       && (filters.min_spice === undefined || dish.spiceLevel >= filters.min_spice)
       && (filters.max_spice === undefined || dish.spiceLevel <= filters.max_spice);
   });
+  let matches = matching(named);
+  // The restaurant they named is closed: the same dish from an open place is the best thing to offer.
+  const namedIsShut = named !== undefined && !named.isOpen && words.length > 0;
+  if (namedIsShut) matches = [...matches, ...matching().filter((row) => row.restaurant.id !== named.id)];
 
   const closed = new Map<string, string>();
   const groups = new Map<string, { restaurant: Restaurant; travel: number; dishes: ReturnType<typeof publicDish>[] }>();
@@ -178,6 +220,7 @@ export async function searchRestaurants(db: Database, user: User, input: unknown
     hidden_dishes: hiddenForSafety,
     closed_restaurants: [...closed].map(([id, name]) => ({ id, name })),
     other_ideas: sorted.length > 0 ? undefined : otherIdeas(rows, user, filters),
+    note: namedIsShut && sorted.length > 0 ? `${named.name} is closed. These open restaurants sell the same dish.` : undefined,
     filters_read_from_query: Object.keys(understood).length > 0 ? understood : undefined,
   };
 }

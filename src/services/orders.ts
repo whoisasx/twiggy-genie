@@ -76,6 +76,10 @@ export async function placeOrder(db: Database, userId: string, input: unknown, n
     const [confirmation] = await tx.select().from(confirmations).where(eq(confirmations.id, data.confirmation_id));
     const current = await readCart(tx, userId);
     const problem = confirmationProblem(confirmation, { userId, fingerprint: fingerprint(user, current), now });
+    if (problem === "ALREADY_USED") {
+      const [done] = await tx.select({ id: orders.id }).from(orders).where(eq(orders.confirmationId, data.confirmation_id));
+      throw new AppError("CONFIRMATION_INVALID", `${CONFIRMATION_HELP[problem]} The order exists: use track_order to see it.`, { reason: problem, order_id: done?.id });
+    }
     if (problem) {
       throw new AppError("CONFIRMATION_INVALID",
         `${CONFIRMATION_HELP[problem]} Call preview_order, show the result to the user and wait for a new yes.`, { reason: problem });
@@ -168,6 +172,7 @@ export async function trackOrder(db: Database, userId: string, orderId?: string,
 
 export async function cancelOrder(db: Database, userId: string, orderId: string, now = new Date()): Promise<OrderView> {
   const order = await trackOrder(db, userId, orderId, now);
+  if (order.status === "CANCELLED") return order; // Asking twice is harmless.
   if (!order.can_cancel) {
     throw new AppError("NOT_CANCELLABLE", `This order can't be cancelled because its status is ${order.status}.`, { status: order.status });
   }

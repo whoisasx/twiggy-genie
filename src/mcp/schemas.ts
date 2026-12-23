@@ -24,9 +24,10 @@ export const searchOutput = z.object({
   closed_restaurants: z.array(z.object({ id: z.string(), name: z.string() })).describe("These matched but can't take orders now."),
   other_ideas: z.array(dish.extend({ restaurant_name: z.string(), cuisine: z.string() })).optional()
     .describe("Given when nothing was found: the best-rated dish this user can order now from each cuisine in the city."),
+  note: z.string().optional().describe("Something the user should be told about these results."),
   filters_read_from_query: z.object({
-    max_price: z.number(), max_eta_minutes: z.number(), min_spice: z.int(), max_spice: z.int(),
-    veg_only: z.boolean(), jain_only: z.boolean(), sort_by: z.enum(["rating", "price", "eta"]),
+    max_price: z.number(), max_eta_minutes: z.number(), min_spice: z.int(), max_spice: z.int(), min_rating: z.number(),
+    veg_only: z.boolean(), non_veg_only: z.boolean(), without: z.array(z.enum(ALLERGENS)), jain_only: z.boolean(), sort_by: z.enum(["rating", "price", "eta"]),
   }).partial().optional().describe("Filters that were understood from words in the query, such as 'spicy' or 'under 300'."),
 });
 
@@ -57,6 +58,8 @@ export const previewOutput = cartOutput.extend({
 });
 
 export const profileOutput = z.object({
+  not_checked: z.array(z.string()).optional().describe("Allergies that could not be saved, because the menu data has no label for them."),
+  warning: z.string().optional(),
   allergens: z.array(z.enum(ALLERGENS)),
   cart_problems: z.array(z.string()).describe("Dishes already in the cart that are no longer allowed."),
 });

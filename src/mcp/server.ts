@@ -2,7 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { Database } from "../db/client";
 import type { User } from "../services/accounts";
-import { AppError } from "../services/errors";
+import { AppError, logError } from "../services/errors";
+import { refuseUnknownArguments } from "./arguments";
 import { tools } from "./tools";
 
 /** Advice for the assistant. Helpful, but safety never depends on it: the tools enforce the rules. */
@@ -25,7 +26,7 @@ export function createMcpServer(db: Database, user: User, options: { log?: boole
   const server = new McpServer({ name: "twiggy", title: "Twiggy food delivery", version: "1.0.0" }, { instructions: instructions(user) });
   for (const tool of tools) {
     server.registerTool(tool.name, {
-      title: tool.title, description: tool.description, inputSchema: tool.input, outputSchema: tool.output, annotations: tool.annotations,
+      title: tool.title, description: tool.description, inputSchema: tool.input.loose(), outputSchema: tool.output, annotations: tool.annotations,
     }, async (input: unknown): Promise<CallToolResult> => {
       const started = Date.now();
       // One line per call: who did what, how it ended and how long it took. Never the input, which can hold an address.
@@ -33,6 +34,7 @@ export function createMcpServer(db: Database, user: User, options: { log?: boole
         if (options.log) console.log(JSON.stringify({ event: "tool_call", tool: tool.name, user_id: user.id, outcome, ms: Date.now() - started }));
       };
       try {
+        refuseUnknownArguments(tool, user, (input ?? {}) as Record<string, unknown>);
         const result = await tool.run(db, user.id, input);
         record("ok");
         return { structuredContent: result, content: [{ type: "text", text: JSON.stringify(result) }] };
@@ -42,7 +44,7 @@ export function createMcpServer(db: Database, user: User, options: { log?: boole
           return failure(error.code, error.message, error.details);
         }
         record("SERVER_ERROR");
-        console.error(error); // Details stay in our log. They could reveal how the database works.
+        logError(error); // Details stay in our log. They could reveal how the database works.
         return failure("SERVER_ERROR", "Something went wrong. Please try again.");
       }
     });
