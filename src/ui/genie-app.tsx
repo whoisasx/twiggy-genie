@@ -192,7 +192,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
   const menuItem = "flex min-h-11 w-full items-center rounded-md px-3 text-left font-semibold hover:bg-soft disabled:opacity-40";
   return (
     <div className={`mx-auto grid h-dvh max-w-7xl grid-rows-[auto_1fr] ${hasSide ? "lg:grid-cols-[1fr_24rem]" : ""}`}>
-      <header className="flex items-center gap-2 border-b-2 border-ink px-3 py-2 sm:px-5 lg:col-span-2">
+      <header className="flex flex-wrap items-center gap-x-2 border-b-2 border-ink px-3 py-2 sm:px-5 lg:col-span-2">
         <h1 className="mr-auto"><Logo /><span className="sr-only"> Genie</span></h1>
         <button type="button" onClick={() => setOpen("profile")} className="hidden min-h-11 max-w-64 items-center gap-1.5 rounded-md px-2 text-left text-sm leading-tight hover:bg-soft sm:flex" title="Change your address, diet, allergies or budget">
           <span className="truncate"><span className="text-muted">Delivering to </span><span className="font-semibold">{profile.address}, {profile.city}</span></span>
@@ -213,6 +213,11 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
             </>
           )}
         </div>
+        {!fresh && (
+          <button type="button" onClick={() => setOpen("profile")} className="order-last -mt-1 w-full truncate pb-1 text-left text-sm sm:hidden">
+            <span className="text-muted">Delivering to </span><span className="font-semibold underline decoration-dotted underline-offset-4">{profile.address}, {profile.city}</span>
+          </button>
+        )}
       </header>
 
       <main className="flex min-h-0 flex-col">

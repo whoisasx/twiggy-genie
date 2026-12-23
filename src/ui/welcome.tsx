@@ -7,6 +7,9 @@ import { FIRST_MESSAGE } from "./genie-app";
 import { Button, Dialog, Logo, Stamp, VegMark, rupees } from "./parts";
 import { EMPTY_PROFILE, ProfileFields, inputStyle } from "./profile-fields";
 
+/** One tap starts the demo with a request that shows off a search, a budget and Hinglish. */
+const CRAVINGS = ["Ek plate pav bhaji, sabse accha wala", "Masala dosa under ₹300, jaldi", "Kuch meetha, ₹150 ke andar"];
+
 export function Welcome() {
   const [mode, setMode] = useState<"signup" | "login" | null>(null);
   const [email, setEmail] = useState("");
@@ -64,6 +67,12 @@ export function Welcome() {
               <Button className="px-6 text-lg" disabled={busy} onClick={() => tryDemo(craving)}>{busy && !mode ? "Opening…" : "Try it, no sign-up"}</Button>
               <p className="max-w-xs text-sm text-muted">You get a sample profile: vegetarian, peanut allergy, ₹500 budget, Bengaluru.</p>
             </div>
+            <p className="mt-5 text-sm text-muted">Or tap one:</p>
+            <ul className="mt-1.5 flex flex-wrap gap-2">
+              {CRAVINGS.map((idea) => (
+                <li key={idea}><button type="button" disabled={busy} onClick={() => tryDemo(idea)} className="min-h-11 rounded-full border-[1.5px] border-ink bg-card px-4 text-left font-semibold hover:bg-soft disabled:opacity-45">{idea}</button></li>
+              ))}
+            </ul>
             {error && !mode && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}
           </div>
         </section>

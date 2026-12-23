@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import type { FoundDish, Preview, Step } from "../genie/events";
 import type { CartView } from "../services/cart";
+import { DishDrawing } from "./drawings";
 import { Button, Spice, Stamp, VegMark, rupees } from "./parts";
 
 /** What Genie did. One plain line while it works; afterwards one line that opens to show every step. */
@@ -73,6 +74,7 @@ export function FoundList({ dishes, hidden, cart, busy, said, onAdd, onQuantity 
           return (
             <li key={dish.id} className="py-3">
               <div className="flex items-start gap-3">
+                <DishDrawing name={dish.name} cuisine={dish.cuisine} className="size-10 sm:size-12" />
                 <span className="mt-1.5"><VegMark type={dish.veg_type} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-lg leading-snug font-semibold">{dish.name}</p>

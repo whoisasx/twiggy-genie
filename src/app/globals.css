@@ -1,38 +1,38 @@
 @import "tailwindcss";
 
-/* The look: a page from a shop's bill book. Pink duplicate paper, blue ballpoint ink, one red rubber stamp. */
+/* The look: a page from a kirana shop's cash memo. Yellow duplicate paper, green ink, one red rubber stamp. */
 :root {
   color-scheme: light dark;
-  --paper: #f6c9cf;
-  --card: #ffffff;
-  --ink: #1f2a5a;
-  --muted: #4d5682;
-  --line: #d98c98;
-  --rule: #b9c2ea;
-  --soft: #fbe4e7;
-  --pen: #1f3fa8;
+  --paper: #f4dc6b;
+  --card: #fffdf2;
+  --ink: #14351f;
+  --muted: #3f5a43;
+  --line: #c9a93a;
+  --rule: #b9d3b0;
+  --soft: #faefb5;
+  --pen: #0e6b3a;
   --on-pen: #ffffff;
-  --stamp: #c4161c;
-  --danger: #a81218;
-  --ok: #1a7a37;
-  --shadow: #1f2a5a;
+  --stamp: #b3141a;
+  --danger: #9c1218;
+  --ok: #0b5c2c;
+  --shadow: #14351f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #1c2550;
-    --card: #27326a;
-    --ink: #f7dde1;
-    --muted: #bdc3e6;
-    --line: #46528f;
-    --rule: #46528f;
-    --soft: #323e7d;
-    --pen: #f6a9b5;
-    --on-pen: #1c2550;
-    --stamp: #ffd166;
+    --paper: #12261a;
+    --card: #1b3525;
+    --ink: #f6e9a8;
+    --muted: #b9c9a6;
+    --line: #3a5a43;
+    --rule: #3a5a43;
+    --soft: #24452f;
+    --pen: #f2d24b;
+    --on-pen: #12261a;
+    --stamp: #ff8a7a;
     --danger: #ff9a9a;
     --ok: #7fdc9a;
-    --shadow: #0d1330;
+    --shadow: #08130d;
   }
 }
 
@@ -92,7 +92,7 @@ body {
 .bill {
   --hole: 5px;
   background: var(--card);
-  filter: drop-shadow(0 8px 18px rgb(16 20 48 / 0.18));
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--shadow) 22%, transparent));
   mask: radial-gradient(circle at 50% 0, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) top left / calc(4 * var(--hole)) 100% repeat-x;
   padding-top: calc(var(--hole) + 0.75rem);
 }
@@ -114,7 +114,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgb(16 20 48 / 0.6);
+  background: color-mix(in srgb, var(--shadow) 65%, transparent);
 }
 
 /* On a phone a dialog rises from the bottom edge, within reach of a thumb. */

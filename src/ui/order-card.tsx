@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { OrderView } from "../services/orders";
+import { Scooter } from "./drawings";
 import { Button, Stamp, rupees } from "./parts";
 
 const STEP_NAMES: Record<string, string> = {
@@ -18,23 +19,42 @@ export function OrderCard({ order, onCancel, busy, fresh = false }: { order: Ord
   const cancelled = order.status === "CANCELLED";
   const done = order.status === "DELIVERED";
   const [asking, setAsking] = useState(false);
+  const active = !cancelled && !done;
+  const along = (Math.max(0, at) + 0.5) / Math.max(1, order.steps.length - 1); // Part-way through each step; the door is the last one.
+  // The minutes left show in the browser tab, for anyone who has switched away while waiting.
+  useEffect(() => {
+    if (!active) return;
+    document.title = `${order.minutes_left} min · Twiggy Genie`;
+    return () => { document.title = "Twiggy Genie"; };
+  }, [active, order.minutes_left]);
+  // A short buzz when the order goes in. Android only; other phones ignore it.
+  useEffect(() => { if (fresh && order.status === "PLACED") navigator.vibrate?.([30, 40, 60]); }, [fresh, order.status]);
   return (
     <section aria-label={`Order from ${order.restaurant.name}`} className="bill max-w-md px-5 pb-5 text-ink">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs tracking-wider text-muted uppercase">Order no. {order.order_id.slice(-6).toUpperCase()}</p>
           <h3 className="sign mt-1 text-2xl">{order.restaurant.name}</h3>
+          {fresh && active && <p className="mt-2"><Stamp thump>Ordered</Stamp></p>}
         </div>
         {cancelled ? <Stamp>Cancelled</Stamp> : done ? <Stamp>Delivered</Stamp> : (
           <p className="shrink-0 text-right leading-none"><span className="sign num text-5xl text-pen">{order.minutes_left}</span><span className="block text-sm text-muted">min left</span></p>
         )}
       </div>
       <p aria-live="polite" className="mt-2 font-semibold">{NOW[order.status]}</p>
-      {!cancelled && !done && (
+      {active && (
+        <div aria-hidden className="relative mt-4 h-11">
+          <div className="absolute inset-x-0 bottom-1.5 border-t-[3px] border-dotted border-line" />
+          <div className="absolute bottom-1.5 left-0 border-t-[3px] border-pen transition-[width] duration-1000 ease-in-out" style={{ width: `calc(${Math.min(1, along)} * (100% - 3.5rem))` }} />
+          <svg viewBox="0 0 24 24" className="absolute right-0 bottom-0 size-8 text-ink" fill="var(--card)" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"><path d="M3 11 12 3l9 8v10H3z" /><path d="M10 21v-6h4v6" /></svg>
+          <span className="absolute bottom-0 block w-14 transition-[left] duration-1000 ease-in-out" style={{ left: `calc(${Math.min(1, along)} * (100% - 6rem))` }}><Scooter className="w-14" /></span>
+        </div>
+      )}
+      {active && (
         <ol className="mt-3 space-y-1.5">
           {order.steps.map((step, i) => (
             <li key={step} className={`flex items-center gap-2.5 ${i > at ? "text-muted" : ""}`} aria-current={i === at ? "step" : undefined}>
-              <span aria-hidden className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${i < at ? "border-pen bg-pen" : i === at ? "animate-pulse border-stamp bg-stamp" : "border-line"}`} />
+              <span aria-hidden className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${i < at ? "border-pen bg-pen" : i === at ? "border-stamp bg-stamp" : "border-line"}`} />
               <span className={i === at ? "font-semibold" : ""}>{STEP_NAMES[step]}</span>
               {i < at && <span className="sr-only">, done</span>}
             </li>
