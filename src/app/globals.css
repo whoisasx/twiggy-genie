@@ -173,6 +173,7 @@ input[type="number"] {
 
 /* Background pen marks: each drifts up a little and back, slowly, at its own pace. */
 .doodles svg { transform: rotate(var(--turn)); animation: doodle-float 8s ease-in-out infinite; }
+.doodle-band { content-visibility: auto; contain-intrinsic-size: auto 46rem; }
 @keyframes doodle-float {
   50% { transform: translateY(-9px) rotate(calc(var(--turn) + 7deg)); }
 }

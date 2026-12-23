@@ -77,7 +77,7 @@ export function Welcome() {
 
   return (
     <div className="relative isolate">
-      <Doodles where="hero" />
+      <Doodles where="page" />
       <header className={`${wrap} flex items-center justify-between py-4`}>
         <Logo />
         <nav className="flex items-center gap-1">
@@ -185,7 +185,8 @@ export function Welcome() {
           </div>
         </section>
 
-        <section id="assistants" className="bg-pen text-on-pen">
+        <section id="assistants" className="relative isolate bg-pen text-on-pen">
+          <Doodles where="screen" plain />
           <div className={`${wrap} grid gap-10 py-16 sm:py-20 lg:grid-cols-2 lg:gap-14`}>
             <div>
               <p className="text-[0.8125rem] font-bold tracking-[0.12em] uppercase opacity-80">For AI assistants</p>

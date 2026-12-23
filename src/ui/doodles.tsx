@@ -36,21 +36,36 @@ const CHAT: Mark[] = [
   ["squiggle", 78, 82, 44, 6, GOLD],
 ];
 
+function Marks({ marks, plain }: { marks: Mark[]; plain?: boolean }) {
+  return marks.map(([shape, left, top, size, turn, colour], i) => (
+    <svg key={i} viewBox="0 0 40 40" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={shape === "ring" ? 3.4 : 3} strokeLinecap="round" strokeLinejoin="round"
+      // Small screens have no free sides, so only a few of the small marks are kept there.
+      className={`absolute ${i % 2 || size > 40 ? "hidden sm:block" : ""}`}
+      style={{ left: `${left}%`, top: `${top}%`, color: plain ? "currentColor" : colour, "--turn": `${turn}deg`, animationDuration: `${7 + (i % 5)}s`, animationDelay: `${-(i * 1.3) % 9}s` } as CSSProperties}>
+      {MARKS[shape]}
+    </svg>
+  ));
+}
+
+/** Enough bands to reach the bottom of the longest page on a phone. Anything past the end of the page is cut off. */
+const BANDS = 16;
+
 /**
  * A faded layer of small pen marks that drift a little, behind the page. Decoration only:
  * hidden from screen readers, never in the way of a click, and still when the device asks for less motion.
+ * "page" runs from the top of a long page to its bottom, "screen" fills one screen or one section, "chat" suits the chat's two columns.
+ * "plain" draws every mark in the text colour, for a section with a coloured background.
  */
-export function Doodles({ where }: { where: "hero" | "chat" }) {
-  const marks = where === "hero" ? HERO : CHAT;
+export function Doodles({ where, plain }: { where: "page" | "screen" | "chat"; plain?: boolean }) {
+  const layer = "doodles pointer-events-none absolute inset-0 -z-10 overflow-hidden";
+  if (where === "chat") return <div aria-hidden className={`${layer} opacity-25 dark:opacity-15`}><Marks marks={CHAT} /></div>;
+  if (where === "screen") return <div aria-hidden className={`${layer} ${plain ? "opacity-15" : "opacity-45 dark:opacity-30"}`}><Marks marks={HERO} plain={plain} /></div>;
   return (
-    <div aria-hidden className={`doodles pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden ${where === "hero" ? "h-[43rem] opacity-45 dark:opacity-30" : "bottom-0 opacity-25 dark:opacity-15"}`}>
-      {marks.map(([shape, left, top, size, turn, colour], i) => (
-        <svg key={i} viewBox="0 0 40 40" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={shape === "ring" ? 3.4 : 3} strokeLinecap="round" strokeLinejoin="round"
-          // Small screens have no free sides, so only a few of the small marks are kept there.
-          className={`absolute ${i % 2 || size > 40 ? "hidden sm:block" : ""}`}
-          style={{ left: `${left}%`, top: `${top}%`, color: colour, "--turn": `${turn}deg`, animationDuration: `${7 + (i % 5)}s`, animationDelay: `${-(i * 1.3) % 9}s` } as CSSProperties}>
-          {MARKS[shape]}
-        </svg>
+    <div aria-hidden className={`${layer} opacity-45 dark:opacity-30`}>
+      {Array.from({ length: BANDS }, (_, band) => (
+        // The same band again and again, every second one mirrored so the repeat is hard to spot.
+        // The browser skips drawing the bands that are off screen.
+        <div key={band} className={`doodle-band relative h-[46rem] ${band % 2 ? "-scale-x-100" : ""}`}><Marks marks={HERO} /></div>
       ))}
     </div>
   );
