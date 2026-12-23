@@ -162,37 +162,20 @@ input[type="number"] {
 }
 
 
-/* The welcome page's backdrop: three drawn scenes that take turns over 15 seconds. */
-.scene * { transform-box: fill-box; }
-.scene .act { opacity: 0; animation: scene-act 15s linear infinite; }
-.scene .act-a { opacity: 1; }
-.scene .act-b { animation-delay: 5s; }
-.scene .act-c { animation-delay: 10s; }
-.scene .sway { transform-origin: 50% 0; animation: scene-sway 3.6s ease-in-out infinite alternate; }
-.scene .leaf { transform-origin: 50% 100%; animation: scene-sway 4.4s ease-in-out infinite alternate; }
-.scene .steam path { opacity: 0; animation: scene-steam 2.8s ease-out infinite; }
-.scene .steam path:nth-child(2) { animation-delay: 0.9s; }
-.scene .steam path:nth-child(3) { animation-delay: 1.8s; }
-.scene .ride { animation: scene-ride 5s linear infinite; }
-.scene .bob { animation: scene-bob 0.45s ease-in-out infinite alternate; }
-.scene .lane { animation: scene-lane 0.5s linear infinite; }
-.scene .cloud { animation: scene-cloud 40s linear infinite; }
-.scene .rise { animation: scene-rise 15s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; animation-delay: var(--d, 0s); }
-.scene .float { animation: scene-bob 2.6s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
-.scene.paused * { animation-play-state: paused !important; }
+/* The welcome page's backdrop: each drawing is sketched in, held, faded, and drawn again on a 15 second loop. */
+.sketches svg * { stroke-dasharray: 170; stroke-dashoffset: 170; animation: sketch 15s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.sketches.paused svg * { animation-play-state: paused; }
 
-@keyframes scene-act { 0% { opacity: 0; } 5% { opacity: 1; } 33% { opacity: 1; } 38% { opacity: 0; } 100% { opacity: 0; } }
-@keyframes scene-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
-@keyframes scene-steam { 0% { opacity: 0; transform: translateY(14px); } 35% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(-34px); } }
-@keyframes scene-ride { from { transform: translateX(-420px); } to { transform: translateX(1700px); } }
-@keyframes scene-bob { from { transform: translateY(0); } to { transform: translateY(-7px); } }
-@keyframes scene-lane { to { stroke-dashoffset: -180; } }
-@keyframes scene-cloud { from { transform: translateX(-300px); } to { transform: translateX(1900px); } }
-@keyframes scene-rise { 0%, 66% { transform: translateY(900px); } 74%, 100% { transform: translateY(0); } }
+@keyframes sketch {
+  0% { stroke-dashoffset: 170; opacity: 1; }
+  22%, 72% { stroke-dashoffset: 0; opacity: 1; }
+  82%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
+  .sketches svg * { stroke-dashoffset: 0; }
 }
