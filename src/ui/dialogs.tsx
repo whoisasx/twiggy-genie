@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
-import { Button } from "./parts";
+import { Button, CopyLine } from "./parts";
 import { ProfileFields, type ProfileForm } from "./profile-fields";
 
 export function ProfileEditor({ profile, onSaved }: { profile: ProfileForm; onSaved: (profile: ProfileForm) => void }) {
@@ -49,6 +49,10 @@ export function ConnectAssistant() {
   return (
     <div className="space-y-4">
       <p>Order from Cursor, Claude or any other assistant that supports MCP. It follows the same rules as Genie: your diet, your allergies, and no order without your yes.</p>
+      <div>
+        <p className="mb-1 text-sm font-semibold">Server address</p>
+        <CopyLine text={`${typeof window === "undefined" ? "" : window.location.origin}/mcp`} label="Copy the MCP server address" />
+      </div>
       {setup ? (
         <>
           <p className="font-semibold">Paste this into your assistant’s MCP settings:</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { VegType } from "../domain/types";
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
@@ -121,5 +121,41 @@ export function ThemeButton({ className = "" }: { className?: string }) {
         <g className="hidden dark:block"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></g>
       </svg>
     </button>
+  );
+}
+
+/** An address or command in a box, with a small button that copies it. */
+export function CopyLine({ text, label }: { text: string; label: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "selected">("idle");
+  const code = useRef<HTMLElement>(null);
+  const show = (next: "copied" | "selected") => {
+    setState(next);
+    setTimeout(() => setState("idle"), 2500);
+  };
+  // Some browsers refuse to copy for a page. Then the address is selected instead, ready for Ctrl+C.
+  const select = () => {
+    if (!code.current) return;
+    const range = document.createRange();
+    range.selectNodeContents(code.current);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    show("selected");
+  };
+  const copy = () => {
+    if (!navigator.clipboard) return select();
+    navigator.clipboard.writeText(text).then(() => show("copied"), select);
+  };
+  const copied = state === "copied";
+  return (
+    <div className="flex w-fit max-w-full items-center gap-1 rounded-md border border-current/25 py-1 pr-1 pl-3">
+      <code ref={code} className="min-w-0 overflow-x-auto py-1 font-mono text-sm whitespace-nowrap">{text}</code>
+      <button type="button" onClick={copy} aria-label={label} title={label} className="flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-sm font-semibold transition hover:bg-current/10">
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {copied ? <path d="M5 12.500l4.500 4.500L19 7.500" /> : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
+        </svg>
+        <span aria-live="polite">{copied ? "Copied" : state === "selected" ? "Press Ctrl+C" : "Copy"}</span>
+      </button>
+    </div>
   );
 }

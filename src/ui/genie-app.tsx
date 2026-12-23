@@ -8,6 +8,7 @@ import type { OrderView } from "../services/orders";
 import { api, sendMessage } from "./api";
 import { CartPanel } from "./cart-panel";
 import { Bill, Composer, FoundList, Steps } from "./chat-parts";
+import { Doodles } from "./doodles";
 import { DRAWINGS } from "./drawings";
 import { ConnectAssistant, ProfileEditor } from "./dialogs";
 import { OrderCard } from "./order-card";
@@ -218,7 +219,8 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
   const icon = "size-[1.125rem]";
   const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
   return (
-    <div className={`mx-auto grid h-dvh max-w-7xl grid-rows-[auto_1fr] ${hasSide ? "lg:grid-cols-[1fr_24rem]" : ""}`}>
+    <div className={`relative isolate mx-auto grid h-dvh max-w-7xl grid-rows-[auto_1fr] ${hasSide ? "lg:grid-cols-[1fr_24rem]" : ""}`}>
+      <Doodles where="chat" />
       <header className="flex flex-wrap items-center gap-x-1 border-b border-line px-3 py-2 sm:px-5 lg:col-span-2">
         <h1 className="mr-auto"><Logo /><span className="sr-only"> Genie</span></h1>
         <button type="button" onClick={() => setOpen("profile")} className="mr-1 hidden h-9 max-w-64 items-center gap-1.5 rounded-full px-3 text-left text-sm hover:bg-soft sm:flex" title="Change your address, diet, allergies or budget">

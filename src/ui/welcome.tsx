@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Composer } from "./chat-parts";
 import { FIRST_MESSAGE } from "./genie-app";
-import { Button, Dialog, Logo, Stamp, ThemeButton, VegMark, rupees } from "./parts";
+import { Button, CopyLine, Dialog, Logo, Stamp, ThemeButton, VegMark, rupees } from "./parts";
+import { Doodles } from "./doodles";
 import { DRAWINGS } from "./drawings";
 import { EMPTY_PROFILE, ProfileFields, inputStyle } from "./profile-fields";
 
@@ -75,7 +76,8 @@ export function Welcome() {
   const wrap = "mx-auto max-w-6xl px-5 sm:px-8";
 
   return (
-    <div>
+    <div className="relative isolate">
+      <Doodles where="hero" />
       <header className={`${wrap} flex items-center justify-between py-4`}>
         <Logo />
         <nav className="flex items-center gap-1">
@@ -189,7 +191,7 @@ export function Welcome() {
               <p className="text-[0.8125rem] font-bold tracking-[0.12em] uppercase opacity-80">For AI assistants</p>
               <h2 className={heading}>Order from Claude or Cursor.</h2>
               <p className="mt-4 mb-5 max-w-lg text-lg opacity-85">Genie speaks MCP, the open standard for giving assistants tools. Add one address and your assistant can search, build a cart and place an order, under the same checks.</p>
-              <code className="block w-fit max-w-full overflow-x-auto rounded-md border border-current/25 px-3 py-2 font-mono text-sm">https://twiggy-genie-ten-blue.vercel.app/mcp</code>
+              <CopyLine text="https://twiggy-genie-ten-blue.vercel.app/mcp" label="Copy the MCP server address" />
             </div>
             <div>
               <p className="mb-3 font-bold">{TOOLS.length} tools</p>

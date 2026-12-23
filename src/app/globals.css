@@ -171,6 +171,12 @@ input[type="number"] {
 .loading-line::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--pen); animation: loading-line 1.3s ease-in-out infinite; }
 @keyframes loading-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
+/* Background pen marks: each drifts up a little and back, slowly, at its own pace. */
+.doodles svg { transform: rotate(var(--turn)); animation: doodle-float 8s ease-in-out infinite; }
+@keyframes doodle-float {
+  50% { transform: translateY(-9px) rotate(calc(var(--turn) + 7deg)); }
+}
+
 /* The moving bars shown while the mic is listening. */
 .voice-bars span { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.25); animation: voice-bar 0.9s ease-in-out infinite alternate; }
 @keyframes voice-bar { to { transform: scaleY(1); } }
