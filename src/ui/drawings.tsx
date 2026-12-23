@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 const BOWL = "M7 25h34a17 15 0 0 1-34 0z";
 const STEAM = "M19 19c-3-4 3-6 0-10M28 19c-3-4 3-6 0-10";
 
-const DRAWINGS: Record<string, ReactNode> = {
+export const DRAWINGS: Record<string, ReactNode> = {
   dosa: <><path d="M5 31c1-9 29-18 38-11c1 7-27 18-38 11z" /><path d="M12 29c8-1 18-5 25-9" /><circle cx="38" cy="36" r="5" /></>,
   pot: <><path d="M10 23h28v7a10 10 0 0 1-10 10h-8a10 10 0 0 1-10-10z" /><path d="M7 23h34M21 17h6M5 28h5M38 28h5" /><path d="M24 12c-2-3 2-4 0-7" /></>,
   glass: <><path d="M15 15h18l-3 26H18z" /><path d="M16.5 24h15" /><path d="M21 10c-2-3 2-4 0-7M28 10c-2-3 2-4 0-7" /></>,

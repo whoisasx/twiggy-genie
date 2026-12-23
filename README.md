@@ -214,7 +214,7 @@ set the direction, chose the stack and decided what to build and when to deploy.
 | Evals | Wrote the requests, the simulated customer and the scoring | Reading the conversations, which showed the first scoring was too kind |
 | Website | Wrote the pages | Used in a browser at computer and phone size, light and dark |
 | Redesign, 23 Dec | Three agents researched what makes an interface look AI-made, how food and chat-shopping apps work, and criticised our screens. Claude then rebuilt every screen as a bill book | I asked for it because the first design looked generic. Checked by ordering in a browser, and by rerunning the evals after Genie's replies were shortened |
-| New look, 23 Dec evening | Three more agents researched mascots, background video and colour profiles. Claude built a page of options, then applied the ones chosen: cash-memo yellow and green, a street-food video behind the welcome page, pen drawings for dishes, a scooter on the order tracker, a share image | I picked from the options page and left the mascot for later. Checked by ordering in a browser on laptop and phone sizes; the video clips were viewed frame by frame before use |
+| New look, 23 Dec evening | Three more agents researched mascots, background video and colour profiles. Claude built a page of options, then applied the ones chosen: cash-memo yellow and green, our own animated drawing behind the welcome page (a street-food video was tried first and replaced), pen drawings for dishes, a scooter on the order tracker, a share image | I picked from the options page and left the mascot for later. Checked by ordering in a browser on laptop and phone sizes |
 | Review round, 23 Dec | Two research agents read the web for how such projects are judged. Four review agents read the code as a designer, a security reviewer, an eval reviewer and a strict judge | I asked for it. Each finding that was acted on got its own commit and a test |
 
 **Mistakes made by AI that the checks caught:** Genie suggested biryani in Delhi, where nobody sells it. The agent loop didn't stop
@@ -227,12 +227,3 @@ an order was placed told the user "your cart is safe". Search found nothing for 
 **Where AI is deliberately not used:** allergy, diet, price and confirmation rules are ordinary code, and so is the eval scoring.
 
 The app itself uses Claude Haiku 5.5 for the chat.
-
-## Footage
-
-The welcome page plays a 16 second loop cut from four free Pexels clips (Pexels licence, no credit required):
-[dosa on a griddle](https://www.pexels.com/video/dosa-preparation-on-hot-griddle-36747875/),
-[a Kolkata chai stall](https://www.pexels.com/video/street-vendor-preparing-traditional-kolkata-chai-32355849/),
-[skewers over flame](https://www.pexels.com/video/cooking-of-indian-food-9574814/) and
-[a biryani pot](https://www.pexels.com/video/chef-preparing-traditional-biryani-dish-34242290/).
-A still picture shows instead for reduced-motion settings, data saver, slow connections and phones that refuse autoplay.
