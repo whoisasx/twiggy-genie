@@ -180,20 +180,10 @@ input[type="number"] {
 .voice-bars span { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.25); animation: voice-bar 0.9s ease-in-out infinite alternate; }
 @keyframes voice-bar { to { transform: scaleY(1); } }
 
-/* The welcome page's backdrop: each drawing is sketched in, held, faded, and drawn again on a 15 second loop. */
-.sketches svg * { stroke-dasharray: 170; stroke-dashoffset: 170; animation: sketch 15s ease-in-out infinite; animation-delay: var(--d, 0s); }
-.sketches.paused svg * { animation-play-state: paused; }
-
-@keyframes sketch {
-  0% { stroke-dashoffset: 170; opacity: 1; }
-  22%, 72% { stroke-dashoffset: 0; opacity: 1; }
-  82%, 100% { stroke-dashoffset: 0; opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
-  .sketches svg *, .sketch-once *, .sketch-loop * { stroke-dashoffset: 0; }
+  .sketch-once *, .sketch-loop * { stroke-dashoffset: 0; }
 }
