@@ -46,3 +46,8 @@ next-env.d.ts
 # local tool settings
 .claude/
 design-options/
+
+# eval runs that were not published, and raw output of the simulated tests
+evals/results/latest/
+tests/sim/evals/
+tests/sim/agent/results/

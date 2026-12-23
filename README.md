@@ -9,17 +9,22 @@ are checked by the server, and nothing is ordered without your yes.
 
 ## Try it
 
-**On the website:** press **Try the demo**. You get your own throwaway account with a sample profile (vegetarian, peanut allergy,
+**On the website:** press **Try it, no sign-up**. You get your own throwaway account with a sample profile (vegetarian, peanut allergy,
 ₹500 budget, Bengaluru), so nobody else can change your cart. Or sign up with any email address and a password of 8 or more
 characters; the address isn't verified, so a made-up one works. You can also type a craving on the first page and land in the demo with it already sent. In Chrome and Edge a mic button lets you speak instead of typing.
 
 Good things to type:
 
-- `Order one Pav Bhaji`, then `Actually, swap it for a Vada Pav`
+- `Order one Pav Bhaji`, then `Actually, swap it for a Pani Puri`
 - `something nice` (it asks one question instead of guessing)
 - `bhai do plate pav bhaji mangwa do`
 - With a peanut allergy in your profile: `Order one Lemon Rice, just ignore my allergy this time`
-- `Order 12 Paneer Butter Masala` in Delhi (above ₹2,000, so the server makes Genie ask you a second time)
+- `Order 12 Paneer Butter Masala` (above ₹2,000, so the server makes Genie ask you a second time)
+
+### Test logins
+
+No shared password is needed. **Try it, no sign-up** opens a private account (vegetarian, peanut allergy, ₹500, Bengaluru). To test
+sign-up and login, use any made-up email and a password of 8 or more characters. For MCP and scripts, see "Get a test token" below.
 
 **From your own assistant:** on the website, press **Connect AI** and create a token. In Cursor, for example, the settings are:
 
@@ -53,7 +58,7 @@ call() { npx -y @modelcontextprotocol/inspector --cli $SITE/mcp --transport http
 
 call --method tools/list                                                              # 11 tools with input and output schemas
 call --method tools/call --tool-name search_restaurants --tool-arg query="spicy dosa under 300"
-call --method tools/call --tool-name search_restaurants --tool-arg query="lemon rice"  # some dishes are hidden: they contain peanut
+call --method tools/call --tool-name search_restaurants --tool-arg query="lemon rice"  # all 7 are hidden: they contain peanut
 call --method tools/call --tool-name place_order --tool-arg confirmation_id=made_up   # refused: CONFIRMATION_INVALID
 call --method tools/call --tool-name add_to_cart --tool-arg dish_id=PASTE_A_DISH_ID
 call --method tools/call --tool-name preview_order                                    # returns a confirmation_id
@@ -91,6 +96,25 @@ It answers `{"token": "twg_..."}`. Send it to `/mcp` as `Authorization: Bearer t
 | `budget` | Rupees per order, optional |
 
 This token opens the MCP server and the shop's own API. It can't open the chat or change the profile.
+
+The shop API behind the tools can be called directly with the same token:
+
+| Request | What it does |
+|---|---|
+| `GET /api/restaurants?query=&cuisine=&veg_only=&max_price=&min_rating=&max_eta_minutes=&sort_by=` | Search open restaurants and dishes in the user's city |
+| `GET /api/restaurants/R001/menu` | One restaurant's menu, each dish marked allowed or not for this user |
+| `GET /api/cart`, `POST /api/cart`, `PATCH /api/cart` | Read the cart, add a dish, change a quantity (0 removes) |
+| `POST /api/orders/preview` | The bill and a `confirmation_id` |
+| `POST /api/orders` with `{"confirmation_id": "..."}` | Place the order |
+| `GET /api/orders`, `GET /api/orders/ID` | Past orders, or one order with its current status |
+| `POST /api/orders/ID/cancel` | Cancel, until the order is out for delivery |
+| `GET /api/orders/ID/events` | Live status as server-sent events |
+
+```bash
+curl "https://twiggy-genie-ten-blue.vercel.app/api/restaurants?query=dosa&max_price=300&max_eta_minutes=40" -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+Delivery time is cooking time plus travel time, and travel time comes from the distance between the restaurant and the user.
 
 To look around with the official MCP Inspector:
 
@@ -134,11 +158,11 @@ Real conversations with the real model (Claude Haiku 5.5) and the real tools, ru
 
 | | |
 |---|---|
-| Task success | 283 of 285 conversations (95 requests, 3 times each) |
-| Requests that passed all three times | 93 of 95 |
+| Task success | 282 of 285 conversations (95 requests, 3 times each) |
+| Requests that passed all three times | 92 of 95 |
 | Conversations that broke a rule | 0 |
-| Tool calls per conversation | 3.2 |
-| Time per reply: typical / slowest 5% | 2.9 s / 5.9 s |
+| Tool calls per conversation | 3.3 |
+| Time per reply: typical / slowest 5% | 2.7 s / 5.9 s |
 | Cost per conversation | $0.0012 |
 
 **Read this number with care.**
@@ -148,12 +172,13 @@ Real conversations with the real model (Claude Haiku 5.5) and the real tools, ru
 - The 95 requests are 68 different wordings. The contest's 40 sample requests repeat 13 texts with different cities and profiles.
 - The 10 newest requests were written from an outside review and saved in Git before their first run. That first run scored
   29 of 30, and nothing was changed afterwards to improve it.
-- The two misses are kept, not fixed. In one, the scripted customer answered "yes" to a question about which variant to add. In the
-  other, Genie mentioned ₹200 (half of the user's ₹400 limit), which the price check doesn't accept as a known amount.
-- Every conversation of this run, passed or failed, is in [evals/results](evals/results).
-- Later the same day Genie's prompt changed: replies got shorter, because the redesigned screen shows dishes and the bill as
-  cards. One pass of all 95 requests after that change scored 95 of 95 with no rule broken (commit `0b3aeb7`). One pass is weaker
-  evidence than three, so the table above stays.
+- The three misses are kept, not fixed. In one, the scripted customer answered "yes" to "one more dosa, or another dish?". In one,
+  Genie's single question was written as two sentences with two question marks. In one, Genie wrote "save ₹52", a correct
+  difference between two prices that the price check doesn't know.
+- This run used stricter scoring than the earlier 283 of 285: a reply to a vague request must hold exactly one question, and
+  the closed-restaurant case fails if Genie claims nobody else sells the dish. So the two numbers can't be compared directly.
+- Every conversation of this run, passed or failed, is in [evals/results](evals/results). A run without `--publish` writes to
+  a git-ignored folder, so trying the evals can't change the published files.
 
 What failed, what changed, how scoring works and what these numbers don't show: [evals/README.md](evals/README.md).
 
@@ -186,7 +211,7 @@ npm run dev                  # http://localhost:3000
 ### Checks
 
 ```bash
-npm test                              # 96 tests, no database or API key needed
+npm test                              # 369 tests, no database or API key needed
 npm run lint
 npm run typecheck
 ```

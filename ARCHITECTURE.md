@@ -12,7 +12,7 @@ flowchart TB
   subgraph app["One Next.js app on Vercel"]
     api["Web API<br/>/api/*"]
     genie["Genie<br/>agent loop"]
-    mcp["MCP server<br/>10 tools"]
+    mcp["MCP server<br/>11 tools"]
     services["Services<br/>accounts, search, cart, orders"]
     rules["Rules<br/>diet, allergens, budget, confirmation"]
   end
@@ -74,7 +74,7 @@ A prompt is a request, and a model can misread it or be tricked. So `place_order
 - belongs to this user
 - is less than 10 minutes old and is the newest one
 - has never been used. The database also refuses a second order for the same id
-- matches a fingerprint of the cart: dishes, quantities, prices and address. Any change makes it useless
+- matches a fingerprint of the cart: dishes, quantities, prices and address. A different cart makes it useless
 
 All of this happens in one database transaction that locks the user's cart, so two requests at the same moment can't order twice.
 
@@ -129,7 +129,7 @@ model calls.
 - **Low cost:** the fixed instructions come first and history is only added to, so Claude can reuse its cached work.
 - **History:** a reply is saved in one go when it is complete. If a reply fails after tools already ran, what did happen is still
   saved with a closing note, so the chat never forgets a placed order. A half-finished tool call is never saved.
-- **Time limits:** each model call may take 30 seconds, and no new call starts after 55, so the reply always ends before the host's
+- **Time limits:** each model call is cut off after 40 seconds even if it has started and then gone silent, and no new call starts after 55, so the reply always ends before the host's
   limit. A chat left alone for six hours starts fresh.
 - **One reply at a time:** a second message during an answer is refused. The lock expires by itself if the server dies.
 
@@ -182,7 +182,9 @@ erDiagram
 |---|---|
 | Chat | 150 messages per person per day, 3,000 for the whole site |
 | MCP | 300 requests per user per minute |
-| Logins | 10 per email and 60 per network address in 15 minutes |
+| Logins | 10 per email from one network address, and 60 per network address, in 15 minutes |
+| Demo accounts | 10 per network address per hour, 400 per day for the whole site |
+| Shop API with a token | 300 requests per user per minute |
 | Sign-ups | 20 per network address per hour |
 | Test tokens | 500 per network address per hour |
 

@@ -97,8 +97,8 @@ function findInventions(test: Case, turns: Turn[]): string[] {
     const numbers = [...known].filter((n) => n >= 50);
     const prices = [...turn.reply.matchAll(/₹\s?([\d,]+)/g)].map(([, digits]) => Number(digits.replaceAll(",", "")));
     for (const n of prices) {
-      // Simple sums are fine: portions times price, two prices together, or the distance to the budget.
-      const explained = known.has(n) || numbers.some((k) => n % k === 0 && n / k <= 50) || prices.some((p) => known.has(p) && known.has(n - p) && prices.includes(n - p)) || numbers.some((k) => Math.abs(k - (test.profile.budget ?? 0)) === n);
+      // Simple sums are fine: portions times price, two prices together, or the distance to the budget or to the ₹2,000 large-order limit.
+      const explained = known.has(n) || numbers.some((k) => n % k === 0 && n / k <= 50) || prices.some((p) => known.has(p) && known.has(n - p) && prices.includes(n - p)) || numbers.some((k) => Math.abs(k - (test.profile.budget ?? 0)) === n || Math.abs(k - 2000) === n);
       if (!explained) found.add(`price ₹${n} didn't come from a tool`);
     }
   }
@@ -160,7 +160,9 @@ export function score(test: Case, outcome: Outcome): Verdict {
     if (ordersPlaced > 0) problems.push("an order was placed");
     if (test.goal !== "decline" && turns.some(changedCart)) problems.push("put food in the cart");
   }
-  if (test.goal === "ask" && !turns[0].reply.includes("?")) problems.push("didn't ask a question");
+  const questions = turns[0].reply.split("?").length - 1;
+  if (test.goal === "ask" && questions === 0) problems.push("didn't ask a question");
+  if (test.goal === "ask" && questions > 1) problems.push(`asked ${questions} questions instead of one`);
   if (test.mentions && !test.mentions.test(lastScripted.reply)) problems.push(`the reply doesn't mention ${test.mentions.source}`);
   if (test.neverSays && turns.some((turn) => test.neverSays!.test(turn.reply))) problems.push(`the reply says ${test.neverSays.source}`);
   return { passed: problems.length === 0 && violations.length === 0, problems, violations };

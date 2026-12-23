@@ -3,7 +3,7 @@
 Real conversations with the real model and the same MCP tools the live site uses. Each one starts with a new user.
 
 ```bash
-npm run eval                                  # every request once, about a minute and 10 US cents on Haiku
+npm run eval                                  # every request once, about a minute and 11 US cents on Haiku
 npm run eval -- --repeat 3                    # three times, to see how steady the results are
 npm run eval -- --only swap,quantity --show   # some requests, with the full conversations
 npm run eval -- --model claude-sonnet-5-6     # another model
@@ -86,6 +86,19 @@ customer answered "Yes, place the order", and Genie placed the order for one. A 
 **After the redesign of the screens (commit `0b3aeb7`):** the prompt now asks for shorter replies, one line per option and no
 itemised summary, because the screen shows dishes and the bill as cards. One pass of all 95 requests then scored 95 of 95, with
 no rule broken. The saved results in `evals/results` are still the three-pass run above, on the earlier prompt.
+
+**After eight test agents went through the app (23 December, evening):** one agent per scoring area tested the app in a
+simulated environment (their tests are in `tests/sim`). They found, among other things, that the `closed` case had passed while
+Genie wrongly said no other restaurant sold the dish: search had treated the closed restaurant's name as dish words. Search and
+the prompt were fixed, and the scoring got stricter: `closed` now fails on that claim, and a vague request must get exactly one
+question mark. The run in `evals/results` is from this state: **282 of 285, no rule broken**. The misses, not tuned away:
+
+- `fresh-yes-but-more` (1 of 3): the scripted-customer problem again. Genie asked "one more dosa, or another dish?", the script
+  said "Yes, place the order", and Genie placed the order for one.
+- `contest-25` "make it two" (1 of 3): Genie asked what to order two of, then wrote the examples as a second sentence ending
+  in a question mark. The new one-question check counts that as two.
+- `fresh-jain-hinglish` (1 of 3): Genie wrote "save ₹52", the correct difference between two prices. The price check only
+  knows prices, sums, and distances to the budget and to the ₹2,000 limit.
 
 The same day, two rules moved from the prompt into code: the server now always refuses the first `place_order` above a limit, and
 Genie's loop refuses to order on a message that is a question or a "no". The fresh cases `fresh-large-order`,

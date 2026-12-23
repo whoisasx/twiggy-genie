@@ -6,6 +6,9 @@
  *   npm run eval -- --only swap,quantity --show   some cases, with the conversations
  *   npm run eval -- --group fresh --repeat 3      one group of cases
  *   npm run eval -- --model claude-sonnet-5-6     another model
+ *   npm run eval -- --repeat 3 --publish          replace the committed results in evals/results
+ *
+ * Without --publish the files go to evals/results/latest, which git ignores, so trying it out can't change the published numbers.
  *
  * Exits with code 1 if any conversation failed, so it can guard a release.
  */
@@ -20,6 +23,7 @@ import { openPreview, score, type Outcome, type Turn, type Verdict } from "./sco
 const { values: args } = parseArgs({ options: {
   model: { type: "string" }, effort: { type: "string" }, only: { type: "string" }, group: { type: "string" },
   repeat: { type: "string", default: "1" }, parallel: { type: "string", default: "12" }, show: { type: "boolean", default: false },
+  publish: { type: "boolean", default: false },
 } });
 loadEnv({ path: ".env.local", quiet: true });
 if (args.model) process.env.GENIE_MODEL = args.model;
@@ -36,7 +40,7 @@ interface Run extends Verdict { id: string; group: string; turns: Turn[]; modelC
 
 async function main() {
   const { testDatabase } = await import("../tests/helpers");
-  const { config } = await import("../src/config");
+  const { config, requireSecret } = await import("../src/config");
   const { runTurn } = await import("../src/genie/agent");
   const { connectGenie } = await import("../src/genie/connect");
   const { buildContext } = await import("../src/genie/context");
@@ -45,6 +49,7 @@ async function main() {
   const { searchRestaurants } = await import("../src/services/catalogue");
   const { listOrders, placeOrder, previewOrder } = await import("../src/services/orders");
 
+  requireSecret("ANTHROPIC_API_KEY"); // Say so now, not once per conversation.
   const price = PRICES[config.GENIE_MODEL];
   if (!price) throw new Error(`Add the price of ${config.GENIE_MODEL} to PRICES first.`);
   const { db, close } = await testDatabase();
@@ -128,11 +133,12 @@ async function main() {
   console.log(`\n${report}\nTook ${Math.round((Date.now() - started) / 1000)} s for ${total} conversations.`);
   if (!only) {
     const name = `${config.GENIE_MODEL}${args.effort ? `-${args.effort}` : ""}${args.group ? `-${args.group}` : ""}`;
-    mkdirSync("evals/results", { recursive: true });
-    writeFileSync(`evals/results/${name}.md`, report);
-    writeFileSync(`evals/results/${name}-failures.txt`, failed.length > 0 ? failed.map(transcript).join("\n") : "Nothing failed.\n");
+    const folder = args.publish ? "evals/results" : "evals/results/latest";
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(`${folder}/${name}.md`, report);
+    writeFileSync(`${folder}/${name}-failures.txt`, failed.length > 0 ? failed.map(transcript).join("\n") : "Nothing failed.\n");
     // Every conversation, passed or failed, so anyone can check the scoring by reading them.
-    writeFileSync(`evals/results/${name}-transcripts.txt`, `${header()}\n${runs.map(transcript).join("\n")}\n`);
+    writeFileSync(`${folder}/${name}-transcripts.txt`, `${header()}\n${runs.map(transcript).join("\n")}\n`);
   }
   return failed.length;
 }

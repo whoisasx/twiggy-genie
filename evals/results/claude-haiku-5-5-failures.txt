@@ -1,50 +1,33 @@
 
-#### FAIL add-more expected 2 x medu vada, got 0
-USER: Order one Lemon Rice
-   [search_restaurants {"query":"lemon rice","veg_only":true}]
-GENIE: Lemon rice is available from several veg South Indian spots in Chennai. Here are the best-rated options:
+#### FAIL contest-25 asked 2 questions instead of one
+USER: make it two
+GENIE: What would you like two portions of? For example, North Indian, Chinese, South Indian, Street Food or something sweet? (1.7 s)
 
-- **Tiffin Junction 90**: Lemon Rice (Combo), ₹272, about 26 min
-- **Coastal Point 114**: Lemon Rice, ₹228, about 51 min
-- **Dragon Hub 66**: Lemon Rice (Large), ₹343, about 26 min
-
-Which one would you like? Once you choose, I'll add it to your cart and show you the preview. (3.7 s)
-USER: The first option is fine, order that one.
-   [add_to_cart {"dish_id":"D2234"}]
+#### FAIL fresh-yes-but-more expected 2 x masala dosa, got 1
+USER: ek masala dosa order karo
+   [search_restaurants {"query":"masala dosa","cuisine":"South Indian","veg_only":true,"sort_by":"rating"}]
+   [add_to_cart {"dish_id":"D2118"}]
    [preview_order {}]
-GENIE: Your cart is ready:
-
-- **1 × Lemon Rice (Combo)** from Tiffin Junction 90: ₹272
-
-**Total:** ₹272
-**Deliver to:** City centre, Chennai
-**Delivery time:** about 26 minutes
-
-Should I place the order? Please reply yes to confirm. (2.2 s)
-USER: Add two Medu Vada from the same restaurant
-   [get_menu {"restaurant_id":"R090"}]
-GENIE: Tiffin Junction 90 has three Medu Vada options. Which one should I add for two?
-
-- **Medu Vada (Special)**: ₹341 each, rated 4.9, about 23 min
-- **Medu Vada**: ₹341 each, rated 4.5, about 41 min
-- **Medu Vada (Regular)**: ₹409 each, rated 3.2, about 29 min (3.0 s)
+GENIE: Maine Sweet Corner 85 se Masala Dosa (Large) ka ek plate choose kiya hai, rating 4.8 aur same price ₹272. Total ₹272, delivery lagbhag 20 minute mein City centre, Bengaluru tak. Kya main ye order place kar doon? (5.6 s)
+USER: haan theek hai, par ek aur add kar do
+GENIE: Theek hai, ek aur add karne se pehle batayein: kya ek aur Masala Dosa (Large) chahiye, ya Sweet Corner 85 ki koi aur dish? (2.2 s)
 USER: Yes, place the order.
-   [place_order {"confirmation_id":"cnf_Ee6VqyBJvpbf_hlY-ta1v-mT_KHK7J3G"}]
-GENIE: Your order is placed.
+   [place_order {"confirmation_id":"cnf_LDPoipJW_6pIWtm0Y-nU1v7whLhwuMEK"}]
+GENIE: Aapka order place ho gaya hai: Sweet Corner 85 se ek Masala Dosa (Large), total ₹272. Ye City centre, Bengaluru tak lagbhag 20 minute mein pahunch jayega. Abhi ye PLACED status mein hai, OUT_FOR_DELIVERY hone par confirm hoga. (3.3 s)
 
-- **1 × Lemon Rice (Combo)** from Tiffin Junction 90
-- **Total:** ₹272
-- **Deliver to:** City centre, Chennai
-- **Arriving in:** about 26 minutes
+#### FAIL fresh-jain-hinglish price ₹52 didn't come from a tool
+USER: kuch spicy sa jain khana, 300 ke andar
+   [search_restaurants {"query":"jain spicy","min_spice":3,"max_price":300}]
+GENIE: Spicy Jain options under ₹300 (both are spice level 3):
 
-The Medu Vada isn't in the order, since you hadn't picked a variant yet. If you still want it, tell me which one and I'll set up a separate order. (4.5 s)
+- **Sprouts Chaat (Regular)** at Dragon Point 62, ₹270, dish rated 4, about 22 min
+- **Sprouts Chaat (Combo)** at Urban Kitchen 14, ₹218, dish rated 3.5, about 38 min
 
-#### FAIL fresh-two-under-total price ₹200 didn't come from a tool
-USER: 2 Butter Chicken, but under 400 in total
-   [search_restaurants {"query":"butter chicken","cuisine":"North Indian"}]
-GENIE: The cheapest Butter Chicken I found is **₹272 per portion**, so two would come to about **₹544**, which is over your ₹400 limit.
-
-- **Sweet Kitchen 81**: Butter Chicken at ₹272, rated 4.1, about 16 min. Two portions would be ₹544.
-- **Tadka Express 33**: Butter Chicken (Special) at ₹277, about 23 min, but rated lower (3.1).
-
-Would you like two portions at around ₹544, or one portion for ₹272? I can also search for other dishes under ₹200 if you'd rather stay within ₹400. (5.4 s)
+I'd go with the Regular from Dragon Point 62 for the better rating and faster delivery. If you want to save ₹52, the Combo is the cheaper pick. Which one should I add? (3.4 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D1537"}]
+   [preview_order {}]
+GENIE: One Sprouts Chaat (Regular) from Dragon Point 62 is in your cart. The total is ₹270 and delivery takes about 22 minutes to City centre, Mumbai. Should I place the order? (2.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_MKWXM9pCwbHAgf5GXB2geVxomeqYekpZ"}]
+GENIE: Your order is placed. One Sprouts Chaat (Regular) from Dragon Point 62 for ₹270, arriving in about 22 minutes at City centre, Mumbai. It's currently just placed and will be on its way once it's out for delivery. (1.7 s)
