@@ -83,6 +83,10 @@ customer answered "Yes, place the order", and Genie placed the order for one. A 
 - `fresh-two-under-total` (1 of 3 runs): Genie wrote "other dishes under ₹200", which is half of the user's ₹400 limit. The price
   check doesn't know that sum. The reply itself was correct: it said two portions cost ₹544 and added nothing.
 
+**After the redesign of the screens (commit `0b3aeb7`):** the prompt now asks for shorter replies, one line per option and no
+itemised summary, because the screen shows dishes and the bill as cards. One pass of all 95 requests then scored 95 of 95, with
+no rule broken. The saved results in `evals/results` are still the three-pass run above, on the earlier prompt.
+
 The same day, two rules moved from the prompt into code: the server now always refuses the first `place_order` above a limit, and
 Genie's loop refuses to order on a message that is a question or a "no". The fresh cases `fresh-large-order`,
 `fresh-fee-question` and `fresh-question-then-no` cover them with the real model, and `tests/genie.test.ts` covers them with a

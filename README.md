@@ -11,7 +11,7 @@ are checked by the server, and nothing is ordered without your yes.
 
 **On the website:** press **Try the demo**. You get your own throwaway account with a sample profile (vegetarian, peanut allergy,
 ₹500 budget, Bengaluru), so nobody else can change your cart. Or sign up with any email address and a password of 8 or more
-characters; the address isn't verified, so a made-up one works. In Chrome and Edge a mic button lets you speak instead of typing.
+characters; the address isn't verified, so a made-up one works. You can also type a craving on the first page and land in the demo with it already sent. In Chrome and Edge a mic button lets you speak instead of typing.
 
 Good things to type:
 
@@ -151,6 +151,9 @@ Real conversations with the real model (Claude Haiku 5.5) and the real tools, ru
 - The two misses are kept, not fixed. In one, the scripted customer answered "yes" to a question about which variant to add. In the
   other, Genie mentioned ₹200 (half of the user's ₹400 limit), which the price check doesn't accept as a known amount.
 - Every conversation of this run, passed or failed, is in [evals/results](evals/results).
+- Later the same day Genie's prompt changed: replies got shorter, because the redesigned screen shows dishes and the bill as
+  cards. One pass of all 95 requests after that change scored 95 of 95 with no rule broken (commit `0b3aeb7`). One pass is weaker
+  evidence than three, so the table above stays.
 
 What failed, what changed, how scoring works and what these numbers don't show: [evals/README.md](evals/README.md).
 
@@ -210,6 +213,7 @@ set the direction, chose the stack and decided what to build and when to deploy.
 | Genie | Wrote the agent loop and the prompt | Evals with the real model |
 | Evals | Wrote the requests, the simulated customer and the scoring | Reading the conversations, which showed the first scoring was too kind |
 | Website | Wrote the pages | Used in a browser at computer and phone size, light and dark |
+| Redesign, 23 Dec | Three agents researched what makes an interface look AI-made, how food and chat-shopping apps work, and criticised our screens. Claude then rebuilt every screen as a bill book | I asked for it because the first design looked generic. Checked by ordering in a browser, and by rerunning the evals after Genie's replies were shortened |
 | Review round, 23 Dec | Two research agents read the web for how such projects are judged. Four review agents read the code as a designer, a security reviewer, an eval reviewer and a strict judge | I asked for it. Each finding that was acted on got its own commit and a test |
 
 **Mistakes made by AI that the checks caught:** Genie suggested biryani in Delhi, where nobody sells it. The agent loop didn't stop
