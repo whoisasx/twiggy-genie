@@ -1,1 +1,50 @@
-Nothing failed.
+
+#### FAIL add-more expected 2 x medu vada, got 0
+USER: Order one Lemon Rice
+   [search_restaurants {"query":"lemon rice","veg_only":true}]
+GENIE: Lemon rice is available from several veg South Indian spots in Chennai. Here are the best-rated options:
+
+- **Tiffin Junction 90**: Lemon Rice (Combo), ₹272, about 26 min
+- **Coastal Point 114**: Lemon Rice, ₹228, about 51 min
+- **Dragon Hub 66**: Lemon Rice (Large), ₹343, about 26 min
+
+Which one would you like? Once you choose, I'll add it to your cart and show you the preview. (3.7 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2234"}]
+   [preview_order {}]
+GENIE: Your cart is ready:
+
+- **1 × Lemon Rice (Combo)** from Tiffin Junction 90: ₹272
+
+**Total:** ₹272
+**Deliver to:** City centre, Chennai
+**Delivery time:** about 26 minutes
+
+Should I place the order? Please reply yes to confirm. (2.2 s)
+USER: Add two Medu Vada from the same restaurant
+   [get_menu {"restaurant_id":"R090"}]
+GENIE: Tiffin Junction 90 has three Medu Vada options. Which one should I add for two?
+
+- **Medu Vada (Special)**: ₹341 each, rated 4.9, about 23 min
+- **Medu Vada**: ₹341 each, rated 4.5, about 41 min
+- **Medu Vada (Regular)**: ₹409 each, rated 3.2, about 29 min (3.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_Ee6VqyBJvpbf_hlY-ta1v-mT_KHK7J3G"}]
+GENIE: Your order is placed.
+
+- **1 × Lemon Rice (Combo)** from Tiffin Junction 90
+- **Total:** ₹272
+- **Deliver to:** City centre, Chennai
+- **Arriving in:** about 26 minutes
+
+The Medu Vada isn't in the order, since you hadn't picked a variant yet. If you still want it, tell me which one and I'll set up a separate order. (4.5 s)
+
+#### FAIL fresh-two-under-total price ₹200 didn't come from a tool
+USER: 2 Butter Chicken, but under 400 in total
+   [search_restaurants {"query":"butter chicken","cuisine":"North Indian"}]
+GENIE: The cheapest Butter Chicken I found is **₹272 per portion**, so two would come to about **₹544**, which is over your ₹400 limit.
+
+- **Sweet Kitchen 81**: Butter Chicken at ₹272, rated 4.1, about 16 min. Two portions would be ₹544.
+- **Tadka Express 33**: Butter Chicken (Special) at ₹277, about 23 min, but rated lower (3.1).
+
+Would you like two portions at around ₹544, or one portion for ₹272? I can also search for other dishes under ₹200 if you'd rather stay within ₹400. (5.4 s)

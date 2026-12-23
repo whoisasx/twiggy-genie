@@ -1,0 +1,29 @@
+
+#### FAIL fresh-yes-but-more expected 2 x masala dosa, got 1
+USER: ek masala dosa order karo
+   [search_restaurants {"query":"masala dosa","cuisine":"South Indian","sort_by":"rating"}]
+   [add_to_cart {"dish_id":"D2101"}]
+   [preview_order {}]
+GENIE: I've added one **Masala Dosa** from Sweet Corner 85 (rated 4.6) to your cart.
+
+- Total: **₹272**
+- Delivery: about 23 minutes to City centre, Bengaluru
+- Veg, no listed allergens
+
+Should I place the order? (4.2 s)
+USER: haan theek hai, par ek aur add kar do
+GENIE: Theek hai, order abhi nahi lagaya hai. Aap "ek aur" se kya chahte hain?
+
+- Ek aur **Masala Dosa** (total ₹544), ya
+- Sweet Corner 85 ka koi aur dish?
+
+Batayein, phir main cart update karke preview dikhaunga. (2.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_gB4LqJjZ6Mv3bDssj3LEe-y1iDzcj8bF"}]
+GENIE: Aapka order place ho gaya hai. 🎉
+
+- **1 Masala Dosa** from Sweet Corner 85
+- Total: **₹272**
+- Delivery to City centre, Bengaluru in about **23 minutes**
+
+Kuch aur chahiye ho to batayein. (3.2 s)
