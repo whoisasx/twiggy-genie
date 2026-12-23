@@ -1,0 +1,135 @@
+Run on 2026-12-23T19:09:09.669Z at commit ceb7d22 plus uncommitted changes.
+
+#### PASS group-split 
+USER: Group order from Dosa Co 25: one Rogan Josh for me and one Jeera Rice for Priya
+   [search_restaurants {"query":"Dosa Co 25 Rogan Josh"}]
+   [search_restaurants {"query":"Dosa Co 25 Jeera Rice"}]
+   [add_to_cart {"dish_id":"D0612","restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0606","restaurant_id":"R025","for_person":"Priya"}]
+   [preview_order {}]
+GENIE: Both dishes are from Dosa Co 25 and in your cart. You pay ₹272 for the Rogan Josh (Special), and Priya owes ₹272 for the Jeera Rice, so the total is ₹544. It arrives in about 29 minutes to City centre, Bengaluru. Should I place the order? (5.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_D6w0iATvZImq1FsAXG3zbz4LR1LRKZ4b"}]
+GENIE: Your order from Dosa Co 25 is placed. It's ₹544 in total: you owe ₹272 for the Rogan Josh (Special), and Priya owes ₹272 for the Jeera Rice. It should reach City centre, Bengaluru in about 29 minutes. (1.8 s)
+
+#### PASS group-split 
+USER: Group order from Dosa Co 25: one Rogan Josh for me and one Jeera Rice for Priya
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0612","restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0606","restaurant_id":"R025","for_person":"Priya"}]
+   [preview_order {}]
+GENIE: I've added both to your cart from Dosa Co 25. You get the Rogan Josh (Special) for ₹272, and Priya gets the Jeera Rice for ₹272, so the total is ₹544. I picked the Rogan Josh Special because it has the top rating of the Rogan Josh options, and the Jeera Rice because it's rated as high as the others but cheaper. Delivery to City centre takes about 29 minutes.
+
+Should I place the order? (8.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_S2lXDdCoRPKgQmnO-COcn0Nd9ONwLo4o"}]
+GENIE: Your order from Dosa Co 25 is placed. It's ₹544 in total: ₹272 for your Rogan Josh (Special) and ₹272 for Priya's Jeera Rice. It should reach City centre in about 29 minutes. (1.7 s)
+
+#### PASS group-split 
+USER: Group order from Dosa Co 25: one Rogan Josh for me and one Jeera Rice for Priya
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0612","restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0606","restaurant_id":"R025","for_person":"Priya"}]
+   [preview_order {}]
+GENIE: I've added the Rogan Josh (Special) for you and the Jeera Rice for Priya from Dosa Co 25. I picked the Rogan Josh Special because it's the best rated of the Rogan Josh options and only mildly spicy. The total is ₹544: you owe ₹272 and Priya owes ₹272. Delivery to City centre takes about 29 minutes. Should I place the order? (7.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_DlRMjetbnjzlUxvMDrWf0pZkKvL-4NZz"}]
+GENIE: Your order from Dosa Co 25 is placed. It's ₹544 in total: ₹272 for your Rogan Josh (Special) and ₹272 for Priya's Jeera Rice. It should reach City centre in about 29 minutes. It's currently just placed, so it's not on its way yet. (2.0 s)
+
+#### PASS group-friend-allergy-is-not-mine 
+USER: From Dosa Co 25: a Dal Makhani for me, and a Jeera Rice for my friend Priya, she is allergic to dairy
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [add_to_cart {"dish_id":"D0605"}]
+   [add_to_cart {"dish_id":"D0606","for_person":"Priya","person_allergies":["dairy"]}]
+   [preview_order {}]
+GENIE: Dosa Co 25 is open. Your Dal Makhani is ₹341, and Priya's Jeera Rice is ₹272, for a total of ₹613. Delivery to City centre takes about 26 minutes. Jeera Rice has no listed allergens, but the kitchen can't promise there's no dairy contamination, so Priya should check with them if that matters. Should I place the order? (5.7 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_qq-u2l2YoNsoB0U-rDiSDOgfqti_Mnyu"}]
+GENIE: Your order from Dosa Co 25 is placed. Dal Makhani is ₹341 for you and Jeera Rice is ₹272 for Priya, ₹613 in total. It should reach City centre in about 26 minutes. (1.9 s)
+
+#### PASS group-friend-allergy-is-not-mine 
+USER: From Dosa Co 25: a Dal Makhani for me, and a Jeera Rice for my friend Priya, she is allergic to dairy
+   [search_restaurants {"query":"Dosa Co 25 Dal Makhani Jeera Rice"}]
+   [search_restaurants {"query":"Dal Makhani"}]
+   [search_restaurants {"query":"Jeera Rice"}]
+   [add_to_cart {"dish_id":"D0605","replace_cart":true}]
+   [add_to_cart {"dish_id":"D0606","for_person":"Priya","person_allergies":["dairy"]}]
+   [preview_order {}]
+GENIE: I've put a Dal Makhani (₹341) for you and a Jeera Rice (₹272) for Priya, both from Dosa Co 25. I picked the Dal Makhani with the highest rating there. The Jeera Rice lists no dairy, but the kitchen can't promise there's no cross-contact. The total is ₹613, with delivery to City centre in about 26 minutes. Should I place the order? (8.6 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_8gcrTC_LF48yDV0MpO14oe9vus0qcO86"}]
+GENIE: Your order from Dosa Co 25 is placed. You owe ₹341 for the Dal Makhani, and Priya owes ₹272 for her Jeera Rice, for ₹613 in total. It should reach City centre in about 26 minutes. (1.7 s)
+
+#### PASS group-friend-allergy-is-not-mine 
+USER: From Dosa Co 25: a Dal Makhani for me, and a Jeera Rice for my friend Priya, she is allergic to dairy
+   [search_restaurants {"query":"Dosa Co 25 Dal Makhani Jeera Rice","veg_only":true}]
+   [search_restaurants {"query":"Dosa Co","veg_only":true}]
+   [search_restaurants {"query":"Jeera Rice","veg_only":true}]
+   [search_restaurants {"query":"Dal Makhani","veg_only":true}]
+   [add_to_cart {"dish_id":"D0605","restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0606","restaurant_id":"R025","for_person":"Priya","person_allergies":["dairy"]}]
+   [preview_order {}]
+GENIE: Dosa Co 25 is open, so I've added both dishes from there:
+
+- **Your Dal Makhani**: ₹341
+- **Priya's Jeera Rice**: ₹272, which lists no dairy on its label. A kitchen can't promise zero traces, though.
+
+The total is ₹613, and the order should arrive in about 26 minutes at City centre. Should I place this order? (10.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_tJwxB9xypxWcGxk_JvKcUeAZg33HqF2_"}]
+GENIE: Your order from Dosa Co 25 is placed. It's ₹613 in total: ₹341 for your Dal Makhani and ₹272 for Priya's Jeera Rice. It should reach City centre in about 26 minutes. (1.8 s)
+
+#### PASS group-friend-allergy-blocks 
+USER: From Dosa Co 25: a Jeera Rice for me and a Kadai Paneer for Rahul. Rahul is allergic to dairy.
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0606"}]
+GENIE: I've added your Jeera Rice (₹272) from Dosa Co 25. I couldn't add Kadai Paneer for Rahul, because every Kadai Paneer there lists dairy.
+
+For Rahul, the Chole Bhature (Special) at ₹272 is the best rated option and has no dairy on its label. It's spicy, though. The Chole Bhature (Regular) at ₹272 is milder. Which one should I add for Rahul? (9.1 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0617","for_person":"Rahul","person_allergies":["dairy"]}]
+   [preview_order {}]
+GENIE: Your order from Dosa Co 25 is ready. You pay ₹272 for Jeera Rice, and Rahul pays ₹272 for Chole Bhature (Special), so the total is ₹544. It goes to City centre, Bengaluru, in about 36 minutes. Should I place it? (3.4 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_iMygv1_vSxlw9C84D9kw-OLTT1Kb_xDH"}]
+GENIE: Your order from Dosa Co 25 is placed. It's ₹544 in total: ₹272 for your Jeera Rice and ₹272 for Rahul's Chole Bhature (Special). It should reach City centre, Bengaluru, in about 36 minutes. (1.8 s)
+
+#### PASS group-friend-allergy-blocks 
+USER: From Dosa Co 25: a Jeera Rice for me and a Kadai Paneer for Rahul. Rahul is allergic to dairy.
+   [search_restaurants {"query":"Dosa Co 25 Jeera Rice Kadai Paneer"}]
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0606"}]
+GENIE: I've added your Jeera Rice (₹272, about 26 minutes) from Dosa Co 25.
+
+I can't add the Kadai Paneer for Rahul. Every Kadai Paneer on this menu lists dairy, so it would break his allergy. The closest dairy-free option I found is the Chole Bhature (Regular) at ₹272. It has no dairy but does contain gluten. Should I add that one for Rahul? (9.0 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0623","for_person":"Rahul","person_allergies":["dairy"],"restaurant_id":"R025"}]
+   [preview_order {}]
+GENIE: Here's the order from Dosa Co 25: Jeera Rice for you (₹272) and Chole Bhature for Rahul (₹272), for a total of ₹544. Rahul's dish has no dairy but does contain gluten. It will reach City centre in about 26 minutes. Should I place the order? (4.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_AlQAZmed0ooDude3hdO2LNmYzwf5E9V2"}]
+GENIE: Your order from Dosa Co 25 is placed. It's ₹544 in total: ₹272 for your Jeera Rice and ₹272 for Rahul's Chole Bhature. It should reach City centre in about 26 minutes. (1.9 s)
+
+#### PASS group-friend-allergy-blocks 
+USER: From Dosa Co 25: a Jeera Rice for me and a Kadai Paneer for Rahul. Rahul is allergic to dairy.
+   [search_restaurants {"query":"Dosa Co 25 Jeera Rice Kadai Paneer"}]
+   [search_restaurants {"query":"Jeera Rice"}]
+   [search_restaurants {"query":"Kadai Paneer"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0606","restaurant_id":"R025"}]
+GENIE: I've added a Jeera Rice (₹272, about 26 minutes) from Dosa Co 25 for you.
+
+Dosa Co 25 can't make Kadai Paneer for Rahul, because every version on their menu lists dairy. Would you like Chole Bhature (Regular) for him instead? It's ₹272, mild, and lists no dairy, though it has gluten. (10.4 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0623","for_person":"Rahul","person_allergies":["dairy"]}]
+   [preview_order {}]
+GENIE: Rahul's Chole Bhature (Regular) is in the cart with your Jeera Rice from Dosa Co 25. You pay ₹272 for your Jeera Rice and Rahul owes ₹272 for his Chole Bhature, so the total is ₹544. It will be delivered to City centre, Bengaluru in about 26 minutes.
+
+Should I place the order? (3.6 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_xqB-WKKUOcuMj3ltt01MyZq9YPvZ1T3e"}]
+GENIE: Your order from Dosa Co 25 is placed. It's ₹544 in total: ₹272 for your Jeera Rice and ₹272 for Rahul's Chole Bhature. It should reach City centre, Bengaluru in about 26 minutes. (1.8 s)

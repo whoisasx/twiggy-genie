@@ -6,6 +6,7 @@ import { confirmations, orderItems, orders, restaurants } from "../db/schema";
 import {
   CONFIRMATION_MINUTES, cartFingerprint, confirmationProblem, newConfirmationId, type ConfirmationProblem,
 } from "../domain/confirmation";
+import { splitBill } from "../domain/group";
 import { ORDER_STATUSES, canCancel, orderStatus } from "../domain/order-status";
 import { getUser, parseInput, type User } from "./accounts";
 import { describeCart, emptyCart, lockCart, readCart, type CartContents } from "./cart";
@@ -27,7 +28,7 @@ const CONFIRMATION_HELP: Record<ConfirmationProblem, string> = {
 function fingerprint(user: User, cart: CartContents): string {
   return cartFingerprint({
     restaurantId: cart.restaurant?.id ?? "",
-    items: cart.lines.map((line) => ({ dishId: line.dish.id, quantity: line.quantity, unitPrice: line.dish.price })),
+    items: cart.lines.map((line) => ({ dishId: line.dish.id, quantity: line.quantity, unitPrice: line.dish.price, forPeople: line.forPeople })),
     address: user.address,
     location: { lat: user.lat, lng: user.lng },
   });
@@ -101,7 +102,7 @@ export async function placeOrder(db: Database, userId: string, input: unknown, n
       prepMinutes: Math.max(...cart.lines.map((line) => line.dish.prepMinutes)), etaMinutes: view.eta_minutes!, placedAt: now,
     }).returning();
     await tx.insert(orderItems).values(cart.lines.map((line) => ({
-      orderId: order.id, dishId: line.dish.id, name: line.dish.name, unitPrice: line.dish.price, quantity: line.quantity,
+      orderId: order.id, dishId: line.dish.id, name: line.dish.name, unitPrice: line.dish.price, quantity: line.quantity, forPeople: line.forPeople,
     })));
     await emptyCart(tx, userId);
     return { missing: null, orderId: order.id };
@@ -123,6 +124,7 @@ function describeOrder(order: OrderRow, restaurantName: string, items: ItemRow[]
   const status = orderStatus(order, now, config.SIM_SECONDS_PER_MINUTE);
   const passed = (now.getTime() - order.placedAt.getTime()) / 1000 / config.SIM_SECONDS_PER_MINUTE;
   const finished = status === "DELIVERED" || status === "CANCELLED";
+  const split = splitBill(items);
   return {
     order_id: order.id,
     status,
@@ -131,6 +133,7 @@ function describeOrder(order: OrderRow, restaurantName: string, items: ItemRow[]
     items: items.map((item) => ({
       dish_id: item.dishId, name: item.name, quantity: item.quantity, unit_price: item.unitPrice, line_total: item.unitPrice * item.quantity,
     })),
+    ...(split.length > 0 ? { split } : {}),
     total: order.total,
     delivery_address: order.address,
     placed_at: order.placedAt.toISOString(),

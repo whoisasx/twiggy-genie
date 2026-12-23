@@ -50,7 +50,7 @@ export const tools: Tool[] = [
   {
     name: "add_to_cart",
     title: "Add to cart",
-    description: "Add a dish to the cart. Refused if it breaks the user's diet or allergies, or the restaurant is closed. A refusal is final: offer another dish.",
+    description: "Add a dish to the cart. Refused if it breaks the user's diet or allergies, or the restaurant is closed. A refusal is final: offer another dish. For a group order, add each person's dishes with for_person, all from one restaurant.",
     input: addToCartInput, output: cartOutput, annotations: CHANGE,
     run: addToCart,
   },

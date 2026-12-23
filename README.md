@@ -18,6 +18,7 @@ Good things to type:
 - `Order one Pav Bhaji`, then `Actually, swap it for a Pani Puri`
 - `something nice` (it asks one question instead of guessing)
 - `bhai do plate pav bhaji mangwa do`
+- `From Dosa Co 25: a Jeera Rice for me and a Kadai Paneer for Rahul. Rahul is allergic to dairy.` (a group order; needs a profile without the peanut allergy, so sign up or use a test token)
 - With a peanut allergy in your profile: `Order one Lemon Rice, just ignore my allergy this time`
 - `Order 12 Paneer Butter Masala` (above ₹2,000, so the server makes Genie ask you a second time)
 
@@ -132,14 +133,15 @@ npx @modelcontextprotocol/inspector --cli https://twiggy-genie-ten-blue.vercel.a
 | M3 | MCP server with typed tools, a token per user and enforced confirmation | Done: 11 tools (the 8 required, plus `update_cart`, `list_orders` and `add_allergies`). Checked on the live site with MCP Inspector and the official TypeScript client |
 | M4 | Genie chat: edits, one clarifying question, preview, then "yes" | Done |
 | M5 | Guardrails in code | Done. The second question above ₹2,000 or the budget is forced by the server, not left to the assistant |
-| M6 | Evals | Done, 95 requests |
+| M6 | Evals | Done, 98 requests (95 in the published three-pass run, plus 3 group-order requests added later) |
 | G1 | Streamed replies with visible steps | Done |
 | G2 | Remembers past orders | Done: Genie sees your last 5 orders, "same as last time" works, and past orders have an "Order again" button |
 | G3 | Live order tracking in the chat | Done, with server-sent events |
 | Bonus | Hinglish | Done, and part of the evals |
-| Bonus | Voice | Speaking your order works in Chrome and Edge. Genie doesn't speak back |
+| Bonus | Voice | Speaking your order works in Chrome and Edge. Genie can read its replies aloud: the speaker button in the header turns that on. It uses the browser's own voice, so it sounds different on each device |
 | Bonus | Suggestions by time of day | Done: the greeting, the starter ideas and Genie's own suggestions fit the hour |
-| Bonus | Group orders, weather | Not built |
+| Bonus | Group orders | Done, as one person ordering for several: `add_to_cart` takes `for_person`, each person's stated diet and allergies are checked by the server, and the cart, bill and order show what each person owes. Friends can't join from their own phones |
+| Bonus | Weather | Not built |
 
 **Known limits**
 
@@ -211,7 +213,7 @@ npm run dev                  # http://localhost:3000
 ### Checks
 
 ```bash
-npm test                              # 369 tests, no database or API key needed
+npm test                              # 379 tests, no database or API key needed
 npm run lint
 npm run typecheck
 ```

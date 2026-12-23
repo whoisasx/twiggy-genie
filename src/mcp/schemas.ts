@@ -15,6 +15,10 @@ const dish = z.object({
   eta_minutes: z.int().describe("Cooking plus travel to this user."),
 });
 
+const split = z.array(z.object({
+  person: z.string().describe("'You' is the user."), total: z.int(), items: z.array(z.object({ name: z.string(), quantity: z.int() })),
+})).optional().describe("Group orders only: what each person owes. The user pays the whole total.");
+
 const approval = z.object({ code: z.enum(["OVER_BUDGET", "LARGE_ORDER"]), message: z.string() });
 
 export const searchOutput = z.object({
@@ -43,7 +47,9 @@ export const cartOutput = z.object({
   items: z.array(z.object({
     dish_id: z.string(), name: z.string(), quantity: z.int(), unit_price: z.int(), line_total: z.int(),
     allergens: z.array(z.enum(ALLERGENS)), veg_type: z.enum(VEG_TYPES),
+    for_people: z.array(z.object({ person: z.string(), quantity: z.int() })).optional().describe("How many of these are for other people of a group order."),
   })),
+  split,
   total: z.int().describe("Rupees. There are no extra fees."),
   budget: z.int().nullable(),
   eta_minutes: z.int().nullable(),
@@ -72,6 +78,7 @@ export const orderOutput = z.object({
   items: z.array(z.object({
     dish_id: z.string(), name: z.string(), quantity: z.int(), unit_price: z.int(), line_total: z.int(),
   })),
+  split,
   total: z.int(), delivery_address: z.string(), placed_at: z.string(), eta_minutes: z.int(), minutes_left: z.int(), can_cancel: z.boolean(),
 });
 

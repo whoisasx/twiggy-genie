@@ -140,6 +140,10 @@ function checkOrder(test: Case, order: OrderView): string[] {
     if (order.total !== best) problems.push(`₹${order.total} is not the cheapest (₹${best})`);
   }
   if (want.cancelled && order.status !== "CANCELLED") problems.push("the order was not cancelled");
+  for (const { person, dish } of want.people ?? []) {
+    const share = order.split?.find((part) => person.test(part.person));
+    if (!share?.items.some((item) => dish.test(item.name))) problems.push(`the split doesn't give ${person.source} a ${dish.source}`);
+  }
   return problems;
 }
 

@@ -5,7 +5,7 @@ export const CONFIRMATION_MINUTES = 10;
 
 export interface CartSnapshot {
   restaurantId: string;
-  items: { dishId: string; quantity: number; unitPrice: number }[];
+  items: { dishId: string; quantity: number; unitPrice: number; forPeople?: Record<string, number> }[];
   address: string;
   location: Point;
 }
@@ -18,7 +18,11 @@ export function newConfirmationId(): string {
 /** A fingerprint of exactly what the user saw. Any change to the cart gives a different one. */
 export function cartFingerprint(cart: CartSnapshot): string {
   const items = cart.items
-    .map((item) => [item.dishId, item.quantity, item.unitPrice] as const)
+    // Who a dish is for is on the bill too, so a changed split needs a new yes.
+    .map((item) => {
+      const people = Object.entries(item.forPeople ?? {}).sort();
+      return people.length > 0 ? [item.dishId, item.quantity, item.unitPrice, people] as const : [item.dishId, item.quantity, item.unitPrice] as const;
+    })
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const content = JSON.stringify([cart.restaurantId, items, cart.address, cart.location.lat, cart.location.lng]);
   return createHash("sha256").update(content).digest("hex");

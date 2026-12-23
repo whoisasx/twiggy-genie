@@ -29,6 +29,13 @@
       "when": 1798016725183,
       "tag": "0003_approval_asked",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798052407887,
+      "tag": "0004_group_order",
+      "breakpoints": true
     }
   ]
 }

@@ -63,6 +63,7 @@ export function OrderCard({ order, onCancel, busy, fresh = false }: { order: Ord
       )}
       <p className="num mt-3 border-t border-rule pt-2 text-sm text-muted">
         {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}. {rupees(order.total)}{fresh ? "" : `, to ${order.delivery_address}`}.
+        {order.split && <span className="block">Split: {order.split.map((share) => `${share.person} ${rupees(share.total)}`).join(", ")}.</span>}
       </p>
       {onCancel && order.can_cancel && (asking ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">

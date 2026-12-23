@@ -76,10 +76,15 @@ export const dishes = pgTable("dishes", {
   check("dishes_price", sql`${t.price} > 0`),
 ]);
 
+/** Someone else a group order is for. Only what the user said about them. */
+export interface GroupMember { diet?: Diet; allergens: Allergen[] }
+
 /** One cart per user, from one restaurant at a time. */
 export const carts = pgTable("carts", {
   userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   restaurantId: text("restaurant_id").references(() => restaurants.id),
+  /** Group orders: the other people eating, by name. */
+  group: jsonb("group_members").$type<Record<string, GroupMember>>().notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -87,6 +92,8 @@ export const cartItems = pgTable("cart_items", {
   userId: uuid("user_id").notNull().references(() => carts.userId, { onDelete: "cascade" }),
   dishId: text("dish_id").notNull().references(() => dishes.id),
   quantity: integer("quantity").notNull(),
+  /** Group orders: how many of these are for each other person. The rest are the user's own. */
+  forPeople: jsonb("for_people").$type<Record<string, number>>().notNull().default({}),
 }, (t) => [
   primaryKey({ columns: [t.userId, t.dishId] }),
   check("cart_items_quantity", sql`${t.quantity} > 0`),
@@ -127,6 +134,7 @@ export const orderItems = pgTable("order_items", {
   name: text("name").notNull(),
   unitPrice: integer("unit_price").notNull(),
   quantity: integer("quantity").notNull(),
+  forPeople: jsonb("for_people").$type<Record<string, number>>().notNull().default({}),
 }, (t) => [primaryKey({ columns: [t.orderId, t.dishId] })]);
 
 /** One chat with Genie. The newest one is the open chat. */

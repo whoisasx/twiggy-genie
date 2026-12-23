@@ -162,6 +162,23 @@ function useSecondsLeft(until: string): number | null | undefined {
 }
 
 /** The order summary, written as a page from a bill book. Nothing is ordered until its button is pressed or the user says yes. */
+/** A group order: what each person owes. */
+export function SplitList({ split }: { split: NonNullable<CartView["split"]> }) {
+  return (
+    <div className="num mt-3 rounded-md border border-dashed border-rule px-3 py-2">
+      <p className="sign text-sm tracking-widest text-pen uppercase">Split by person</p>
+      <ul className="mt-1">
+        {split.map((share) => (
+          <li key={share.person} className="flex items-baseline justify-between gap-3 py-0.5">
+            <span className="min-w-0"><strong>{share.person}</strong> <span className="text-sm text-muted">{share.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}</span></span>
+            <span className="shrink-0 font-semibold">{rupees(share.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Bill({ preview, allergens, busy, onYes, onChange }: {
   preview: Preview; allergens: string[]; busy: boolean; onYes: (text: string) => void; onChange: () => void;
 }) {
@@ -196,6 +213,7 @@ export function Bill({ preview, allergens, busy, onYes, onChange }: {
         <span className="sign text-xl uppercase">Total</span>
         <span className="sign num text-5xl">{rupees(preview.total)}</span>
       </p>
+      {preview.split && <SplitList split={preview.split} />}
       {preview.budget !== null && <div className="mt-2"><BudgetMeter total={preview.total} budget={preview.budget} /></div>}
       <p className="mt-4">About <strong>{preview.eta_minutes} min</strong> to {preview.delivery_address}.</p>
       <div className="mt-3 flex items-center gap-4">
@@ -287,6 +305,7 @@ function useVoice(draft: string, onWords: (text: string) => void) {
   };
   const toggle = () => {
     if (listening) return stop();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel(); // Genie stops talking, or the mic would hear it.
     setProblem("");
     text.current = draft;
     wanted.current = true;

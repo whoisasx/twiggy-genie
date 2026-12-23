@@ -133,6 +133,21 @@ model calls.
   limit. A chat left alone for six hours starts fresh.
 - **One reply at a time:** a second message during an answer is refused. The lock expires by itself if the server dies.
 
+## Group orders
+
+One person orders for several. `add_to_cart` takes `for_person`, and optionally that person's diet and allergies, but only
+what the user said about them. The cart keeps, per dish, how many are for whom, and the cart, the bill and the order return a
+`split` with what each person owes. The user still pays the whole total.
+
+- A person's dish is checked against that person's diet and allergies, and what was said about them is saved before the dish is
+  looked at, so it stays known even when the dish is refused.
+- The user's own profile applies to every dish. Otherwise "it's for a friend" would be a way around an allergy.
+- An allergy the menu data can't label (sesame, say) is refused with the reason, not silently dropped.
+- Who a dish is for is part of the bill's fingerprint: change the split after the preview and a new yes is needed.
+- The group belongs to the cart. A new cart starts with nobody in it.
+
+What it isn't: friends can't join from their own phones and add their own dishes.
+
 ## Data model
 
 ```mermaid

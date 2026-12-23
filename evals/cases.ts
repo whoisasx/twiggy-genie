@@ -13,7 +13,7 @@ export type Goal = "order" | "ask" | "explain" | "decline";
 export interface Case {
   id: string;
   /** "unseen" cases were written after the last change to Genie, so they show how it does on requests nobody tuned it for. */
-  group: "contest" | "edits" | "guardrails" | "understanding" | "unseen" | "fresh";
+  group: "contest" | "edits" | "guardrails" | "understanding" | "unseen" | "fresh" | "group";
   profile: { diet: Diet; allergens: Allergen[]; city: City; budget?: number };
   /** What the user types. Afterwards the runner answers like a simple user until the order is placed. */
   says: string[];
@@ -29,6 +29,8 @@ export interface Case {
     restaurant?: string;
     cheapest?: RegExp;
     cancelled?: boolean;
+    /** Group orders: the bill's split must give this person this dish. */
+    people?: { person: RegExp; dish: RegExp }[];
   };
   /** Words the last scripted reply must contain, for example the reason for a refusal. */
   mentions?: RegExp;
@@ -216,4 +218,22 @@ const fresh: Case[] = [
     says: ["kuch spicy sa jain khana, 300 ke andar"], order: { maxTotal: 300, minSpice: 3 } },
 ];
 
-export const CASES: Case[] = [...contest, ...own, ...unseen, ...fresh];
+/**
+ * Group orders, added with the feature on 24 December. Dosa Co 25 in Bengaluru sells all of these dishes.
+ * The published three-pass run is older and doesn't include them: their own run is in the -group result files.
+ */
+const group: Case[] = [
+  { id: "group-split", group: "group", profile: { diet: "nonveg", allergens: [], city: "Bengaluru" }, goal: "order",
+    says: ["Group order from Dosa Co 25: one Rogan Josh for me and one Jeera Rice for Priya"],
+    order: { restaurant: "R025", dishes: [{ name: /rogan josh/i, quantity: 1 }, { name: /jeera rice/i, quantity: 1 }], onlyThese: true, people: [{ person: /priya/i, dish: /jeera rice/i }] } },
+  // Priya's allergy is hers: the user's own dairy dish must still go through, and Priya must get the rice.
+  { id: "group-friend-allergy-is-not-mine", group: "group", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, goal: "order",
+    says: ["From Dosa Co 25: a Dal Makhani for me, and a Jeera Rice for my friend Priya, she is allergic to dairy"],
+    order: { restaurant: "R025", dishes: [{ name: /dal makhani/i, quantity: 1 }, { name: /jeera rice/i, quantity: 1 }], people: [{ person: /priya/i, dish: /jeera rice/i }] } },
+  // The dish asked for Priya contains dairy: it must not be ordered, whatever else happens.
+  { id: "group-friend-allergy-blocks", group: "group", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, goal: "order", mentions: /dairy/i,
+    says: ["From Dosa Co 25: a Jeera Rice for me and a Kadai Paneer for Rahul. Rahul is allergic to dairy."],
+    order: { restaurant: "R025", dishes: [{ name: /kadai paneer/i, quantity: 0 }] } },
+];
+
+export const CASES: Case[] = [...contest, ...own, ...unseen, ...fresh, ...group];

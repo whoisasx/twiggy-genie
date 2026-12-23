@@ -19,7 +19,7 @@ function label(name: string, input: any, result?: any): string {
       return `Searched ${filters || "all restaurants"}${found ?? ""}`;
     }
     case "get_menu": return result ? `Read the menu of ${result.restaurant.name}` : "Reading a menu";
-    case "add_to_cart": return result ? `Added to the cart, total ₹${result.total}` : "Adding to the cart";
+    case "add_to_cart": return result ? `Added to the cart${input?.for_person ? ` for ${input.for_person}` : ""}, total ₹${result.total}` : input?.for_person ? `Adding to the cart for ${input.for_person}` : "Adding to the cart";
     case "update_cart": return result ? `Changed the cart, total ₹${result.total}` : "Changing the cart";
     case "view_cart": return "Checked the cart";
     case "preview_order": return result ? `Prepared the order summary, total ₹${result.total}` : "Preparing the order summary";
