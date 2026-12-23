@@ -15,9 +15,9 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
 }
 
 /** Reads Genie's reply line by line as it arrives. */
-export async function sendMessage(message: string, onEvent: (event: GenieEvent) => void): Promise<void> {
+export async function sendMessage(message: string, voice: boolean, onEvent: (event: GenieEvent) => void): Promise<void> {
   const response = await fetch("/api/chat", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message }),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, voice }),
   });
   if (!response.ok || !response.body) throw await failure(response);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

@@ -138,7 +138,7 @@ npx @modelcontextprotocol/inspector --cli https://twiggy-genie-ten-blue.vercel.a
 | G2 | Remembers past orders | Done: Genie sees your last 5 orders, "same as last time" works, and past orders have an "Order again" button |
 | G3 | Live order tracking in the chat | Done, with server-sent events |
 | Bonus | Hinglish | Done, and part of the evals |
-| Bonus | Voice | Speaking your order works in Chrome and Edge. Genie can read its replies aloud: the speaker button in the header turns that on. It uses the browser's own voice, so it sounds different on each device |
+| Bonus | Voice | Speaking your order works in Chrome and Edge. **Talk** in the message box starts a spoken conversation: you speak, it sends when you stop, Genie answers aloud while the reply is still being written, then listens again. Tap the bars to cut in. Replies in talk mode are written for the ear (short, warm, no lists). It uses the browser's own voices and picks the most natural one it finds, so it sounds best in Edge and differs by device. Ordering still needs your yes |
 | Bonus | Suggestions by time of day | Done: the greeting, the starter ideas and Genie's own suggestions fit the hour |
 | Bonus | Group orders | Done, as one person ordering for several: `add_to_cart` takes `for_person`, each person's stated diet and allergies are checked by the server, and the cart, bill and order show what each person owes. Friends can't join from their own phones |
 | Bonus | Weather | Not built |
@@ -213,7 +213,7 @@ npm run dev                  # http://localhost:3000
 ### Checks
 
 ```bash
-npm test                              # 379 tests, no database or API key needed
+npm test                              # 381 tests, no database or API key needed
 npm run lint
 npm run typecheck
 ```

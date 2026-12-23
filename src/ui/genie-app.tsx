@@ -13,7 +13,7 @@ import { ConnectAssistant, ProfileEditor } from "./dialogs";
 import { OrderCard } from "./order-card";
 import { Button, Dialog, Logo, RichText, ThemeButton, rupees } from "./parts";
 import type { ProfileForm } from "./profile-fields";
-import { ReadAloudButton, useReadAloud } from "./read-aloud";
+import { useTalk } from "./read-aloud";
 
 const ANY_TIME = ["Something spicy under ₹300, within 45 minutes", "Kuch meetha khana hai"];
 
@@ -104,11 +104,14 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
     setItems((all) => applyEvent(all, event));
   }
 
-  const aloud = useReadAloud();
+  // Talk mode sends what it heard through here. A ref, because send is made anew on every render.
+  const ask = useRef<(text: string) => void>(() => {});
+  const talk = useTalk(ask);
+  useEffect(() => { ask.current = (text) => { void send(text); }; });
 
   async function send(text: string) {
     if (busy || !text.trim()) return;
-    aloud.stop();
+    const spoken = talk.begin(); // In talk mode every reply is said aloud, also after a tap on a button.
     setBusy(true);
     setDraft("");
     setOpen(null);
@@ -118,8 +121,8 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
     let reply = "";
     let failed = false;
     try {
-      await sendMessage(text.trim(), (event) => {
-        if (event.type === "text") reply += event.delta;
+      await sendMessage(text.trim(), spoken, (event) => {
+        if (event.type === "text") { reply += event.delta; talk.hear(event.delta); }
         if (event.type === "error") failed = true;
         onEvent(event);
       });
@@ -131,8 +134,8 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
     if (failed) setRetry(text.trim());
     else {
       setSpoken(reply.replaceAll("*", "")); // Read out by screen readers once, when the reply is complete.
-      aloud.say(reply);
     }
+    talk.finish();
     setBusy(false);
   }
 
@@ -229,7 +232,6 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
             <span className="hidden sm:inline">New chat</span>
           </button>
         )}
-        <ReadAloudButton voice={aloud} />
         <ThemeButton />
         <div className="relative">
           <button type="button" aria-label="Menu" aria-expanded={open === "menu"} onClick={() => setOpen(open === "menu" ? null : "menu")}
@@ -360,7 +362,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
                 <span className="underline underline-offset-4">{count > 0 ? "View cart" : "Track order"}</span>
               </button>
             )}
-            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} inputRef={box} big={fresh} fill={!changeOpen && !billOpen}
+            <Composer draft={draft} setDraft={setDraft} busy={busy} onSend={send} talk={talk} inputRef={box} big={fresh} fill={!changeOpen && !billOpen}
               placeholder={fresh ? "Masala dosa under ₹300, jaldi" : changeOpen ? "Or type the change, like: make it 3" : billOpen ? "Yes, place the order" : choosing ? "Add the first one" : "Kuch spicy, ₹300 ke andar"} />
           </div>
         </div>

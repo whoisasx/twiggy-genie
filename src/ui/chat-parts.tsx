@@ -5,6 +5,7 @@ import type { FoundDish, Preview, Step } from "../genie/events";
 import type { CartView } from "../services/cart";
 import { DishDrawing } from "./drawings";
 import { Button, Spice, Stamp, VegMark, rupees } from "./parts";
+import { TalkButton, TalkPanel, type Talk } from "./read-aloud";
 
 /** What Genie did. One plain line while it works; afterwards one line that opens to show every step. */
 export function Steps({ steps, live }: { steps: Step[]; live: boolean }) {
@@ -316,10 +317,12 @@ function useVoice(draft: string, onWords: (text: string) => void) {
 }
 
 /** The text box: words on top, and a quiet row under them with the Tab hint, a small mic and a small send. */
-export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = false, inputRef, big = false }: {
+export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = false, inputRef, big = false, talk }: {
   draft: string; setDraft: (text: string) => void; busy: boolean; onSend: (text: string) => void; placeholder: string;
   /** When true the placeholder is a real request: Tab writes it into the empty box. */
   fill?: boolean; inputRef?: RefObject<HTMLTextAreaElement | null>; big?: boolean;
+  /** Talk mode, where the page offers it: a spoken conversation that takes over this box while it is on. */
+  talk?: Talk;
 }) {
   const voice = useVoice(draft, setDraft);
   const submit = (event: FormEvent) => { event.preventDefault(); voice.cancel(); onSend(draft); };
@@ -345,6 +348,10 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
     return () => { clearInterval(tick); setSeconds(0); };
   }, [voice.listening]);
   const round = "grid size-8 shrink-0 place-items-center rounded-full transition";
+  if (talk && talk.phase !== "off") {
+    return <div className={`rounded-2xl border-[1.5px] bg-card px-3 py-1 shadow-stamp-sm transition-colors ${talk.phase === "listening" ? "border-danger" : "border-pen"}`}><TalkPanel talk={talk} /></div>;
+  }
+  const trouble = voice.problem || talk?.problem;
   return (
     <form onSubmit={submit} className={`rounded-2xl border-[1.5px] bg-card px-3 pt-2 pb-2 shadow-stamp-sm transition-colors ${voice.listening ? "border-danger" : "border-line focus-within:border-ink"}`}>
       <textarea ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} rows={1} maxLength={1000} aria-label="Message to Genie"
@@ -358,9 +365,9 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
             <span className="truncate font-normal text-muted">Listening. Tap stop when done.</span>
           </p>
         ) : (
-          <p aria-hidden={!voice.problem} role={voice.problem ? "alert" : undefined} className={`min-w-0 flex-1 truncate text-xs ${voice.problem ? "font-semibold text-danger" : "text-muted"}`}>
-            {voice.problem}
-            {!voice.problem && canFill && <span className="hidden sm:inline"><kbd className="mr-1.5 rounded-[5px] border border-line bg-soft px-1.5 py-px font-sans text-[0.6875rem] font-semibold text-ink">Tab</kbd>to use this</span>}
+          <p aria-hidden={!trouble} role={trouble ? "alert" : undefined} className={`min-w-0 flex-1 truncate text-xs ${trouble ? "font-semibold text-danger" : "text-muted"}`}>
+            {trouble}
+            {!trouble && canFill && <span className="hidden sm:inline"><kbd className="mr-1.5 rounded-[5px] border border-line bg-soft px-1.5 py-px font-sans text-[0.6875rem] font-semibold text-ink">Tab</kbd>to use this</span>}
           </p>
         )}
         {voice.supported && (
@@ -371,6 +378,7 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
               : <svg aria-hidden viewBox="0 0 24 24" className="size-[1.125rem]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}
           </button>
         )}
+        {talk && !voice.listening && !draft.trim() && <TalkButton talk={talk} disabled={busy} />}
         <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" title="Send" className={`${round} bg-pen text-on-pen disabled:bg-soft disabled:text-muted`}>
           <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
         </button>
