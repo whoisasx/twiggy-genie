@@ -214,31 +214,51 @@ export function Bill({ preview, allergens, busy, onYes, onChange }: {
 
 /** The part of the browser's speech recognition that we use. It is not in TypeScript's own list yet. */
 interface Listener {
-  lang: string; interimResults: boolean;
+  lang: string; interimResults: boolean; continuous: boolean;
   onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-  onend: () => void; onerror: () => void;
+  onend: () => void; onerror: (event: { error: string }) => void;
   start(): void; stop(): void;
 }
 
 /** Speak instead of typing. The words land in the box, so the user still reads and sends them. */
-function useVoice(onWords: (text: string) => void) {
+function useVoice(draft: string, onWords: (text: string) => void) {
   // Asked this way so the server, which has no microphone, renders no button and the page still matches.
   const supported = useSyncExternalStore(() => () => {}, () => "webkitSpeechRecognition" in window || "SpeechRecognition" in window, () => false);
   const [listening, setListening] = useState(false);
   const listener = useRef<Listener | null>(null);
-  const toggle = () => {
-    if (listening) return listener.current?.stop();
+  const wanted = useRef(false); // True from the tap on the mic until the tap on stop.
+  const text = useRef(""); // Everything in the box so far, so new words are added after it.
+
+  const listen = () => {
     const scope = window as unknown as Record<string, new () => Listener>;
     const heard = new (scope.SpeechRecognition ?? scope.webkitSpeechRecognition)();
+    const before = text.current.trim();
     heard.lang = "en-IN"; // Indian English, which also copes with Hinglish food names.
     heard.interimResults = true;
-    heard.onresult = (event) => onWords(Array.from(event.results, (result) => result[0].transcript).join(" "));
-    heard.onend = heard.onerror = () => setListening(false);
+    heard.continuous = true;
+    heard.onresult = (event) => {
+      const said = Array.from(event.results, (result) => result[0].transcript.trim()).join(" ");
+      text.current = [before, said].filter(Boolean).join(" ");
+      onWords(text.current);
+    };
+    heard.onerror = (event) => { if (event.error !== "no-speech" && event.error !== "aborted") wanted.current = false; };
+    // Browsers end a session after a few seconds of silence. Until the person taps stop, start another.
+    heard.onend = () => {
+      if (!wanted.current) return setListening(false);
+      try { listen(); } catch { wanted.current = false; setListening(false); }
+    };
     listener.current = heard;
-    setListening(true);
     heard.start();
   };
-  return { supported, listening, toggle };
+  const stop = () => { wanted.current = false; listener.current?.stop(); setListening(false); };
+  const toggle = () => {
+    if (listening) return stop();
+    text.current = draft;
+    wanted.current = true;
+    setListening(true);
+    try { listen(); } catch { stop(); }
+  };
+  return { supported, listening, toggle, stop };
 }
 
 /** The text box: words on top, and a quiet row under them with the Tab hint, a small mic and a small send. */
@@ -247,8 +267,8 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
   /** When true the placeholder is a real request: Tab writes it into the empty box. */
   fill?: boolean; inputRef?: RefObject<HTMLTextAreaElement | null>; big?: boolean;
 }) {
-  const voice = useVoice(setDraft);
-  const submit = (event: FormEvent) => { event.preventDefault(); onSend(draft); };
+  const voice = useVoice(draft, setDraft);
+  const submit = (event: FormEvent) => { event.preventDefault(); voice.stop(); onSend(draft); };
   const canFill = fill && !draft && !voice.listening;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Tab" && !event.shiftKey && canFill) {
@@ -258,6 +278,7 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
     }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
+      voice.stop();
       onSend(draft);
     }
   };
