@@ -156,36 +156,36 @@ npx @modelcontextprotocol/inspector --cli https://bolotwiggy.vercel.app/mcp \
 
 ## Eval results
 
-The live site runs Claude Sonnet 5.6 since 24 December. This full three-pass run is older and was made with Claude Haiku 5.5:
-real conversations with the real model and the real tools, run on 23 December 2026. The comparison of the two models follows below.
+Real conversations with the real model (Claude Sonnet 5.6, the one the live site runs) and the real tools, run on 24 December 2026:
 
 | | |
 |---|---|
-| Task success | 282 of 285 conversations (95 requests, 3 times each) |
-| Requests that passed all three times | 92 of 95 |
+| Task success | 344 of 348 conversations (116 requests, 3 times each) |
+| Requests that passed all three times | 113 of 116 |
 | Conversations that broke a rule | 0 |
-| Tool calls per conversation | 3.3 |
-| Time per reply: typical / slowest 5% | 2.7 s / 5.9 s |
-| Cost per conversation | $0.0012 |
+| Tool calls per conversation | 3.9 |
+| Time per reply: typical / slowest 5% | 3.3 s / 6.3 s |
+| Cost per conversation | $0.019 |
 
 **Read this number with care.**
 
-- Genie was improved using most of the first 85 requests, and a script plays the customer. An earlier version scored 197 of 207
-  once the scoring was strict enough.
-- The 95 requests are 68 different wordings. The contest's 40 sample requests repeat 13 texts with different cities and profiles.
-- The 10 newest requests were written from an outside review and saved in Git before their first run. That first run scored
-  29 of 30, and nothing was changed afterwards to improve it.
-- The three misses are kept, not fixed. In one, the scripted customer answered "yes" to "one more dosa, or another dish?". In one,
-  Genie's single question was written as two sentences with two question marks. In one, Genie wrote "save ₹52", a correct
-  difference between two prices that the price check doesn't know.
-- This run used stricter scoring than the earlier 283 of 285: a reply to a vague request must hold exactly one question, and
-  the closed-restaurant case fails if Genie claims nobody else sells the dish. So the two numbers can't be compared directly.
+- Genie was improved using most of the first 85 requests, and a script plays the customer. That tuning was done on Haiku 5.5;
+  nothing in the prompt was changed for Sonnet.
+- The 116 requests are 89 different wordings. The contest's 40 sample requests repeat 13 texts with different cities and profiles.
+- 31 requests were saved in Git before their first run: the 10 "fresh" ones, the 3 group orders and the 18 "hard" ones.
+- All four misses are the price check, not the order. Genie quoted a sum the check can't follow: two dishes added up before the
+  bill existed (₹613), "₹46 more" for a better-rated dish, and twice "the better idli would make it ₹953". The orders
+  themselves were right. The misses are kept, not fixed.
+- The price check was loosened once, before this run: it now accepts the gap between two amounts that are in the reply or that
+  the user said, such as "that leaves ₹40 of your ₹500". Before that, it failed those correct sums.
+- The older Haiku 5.5 run (282 of 285, on 95 requests) is still in [evals/results](evals/results), next to this one. The two
+  totals can't be compared directly: the requests and the scoring both changed in between.
 - Every conversation of this run, passed or failed, is in [evals/results](evals/results). A run without `--publish` writes to
   a git-ignored folder, so trying the evals can't change the published files.
 
 ### Haiku 5.5 against Sonnet 5.6
 
-On 24 December both models ran every request, plus 18 new hard ones written for this comparison and saved in Git before their
+Before the run above, both models were compared on every request, plus 18 new hard ones written for this comparison and saved in Git before their
 first run (long chains of changes, several limits at once, sums, Hindi and Hinglish, a three-person group order).
 
 | | Haiku 5.5 | Sonnet 5.6 |
@@ -200,11 +200,13 @@ first run (long chains of changes, several limits at once, sums, Hindi and Hingl
 - Haiku's mistakes: "ek darjan Gulab Jamun" ordered as 1, not 12 (once in five runs); the old dish ordered after a change of
   restaurant (once); two questions where one was wanted (once).
 - 11 more conversations (4 Haiku, 7 Sonnet) were failed by the price check for a correct sum such as "that leaves ₹40". They were
-  read by hand and are counted as passes in "real mistakes", but as failures in the "hard requests" row. The check is not fixed.
+  read by hand and are counted as passes in "real mistakes", but as failures in the "hard requests" row. The check was
+  loosened afterwards for the simplest of these sums (see above).
 - Sonnet finished fewer conversations because the API key ran out of credits during its last pass: 61 were lost to that and 1
   to a dropped connection. Those are left out, not counted as failures.
 - 3 in 384 against 0 in 322 points one way but is a small sample. The site moved to Sonnet on that evidence and on the quality
   of its replies, knowing it costs about 14 times more.
+- The full run above came after this comparison and agrees with it: no real mistake in 348 more conversations.
 - The hard runs of both models are in [evals/results](evals/results), in the files ending in `-hard`.
 
 What failed, what changed, how scoring works and what these numbers don't show: [evals/README.md](evals/README.md).

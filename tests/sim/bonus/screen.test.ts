@@ -187,7 +187,7 @@ describe("colours", () => {
       expect(contrast(theme.onPen, theme.pen)).toBeGreaterThan(4.5);
     }
   });
-  it.fails("DEFECT: the '/285' on the welcome page is nearly invisible (large text needs 3:1)", () => {
+  it.fails("DEFECT: the '/348' on the welcome page is nearly invisible (large text needs 3:1)", () => {
     for (const theme of Object.values(themes)) expect(contrast(theme.line, theme.paper)).toBeGreaterThan(3);
   });
 });

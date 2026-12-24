@@ -125,10 +125,23 @@ three times (one pass before the hard group existed, two after).
 - **Haiku's mistakes.** `hard-darjan`: one portion ordered where a dozen was asked. `switch-restaurant`: Genie asked again
   before swapping, the scripted customer answered "Yes, place the order", and the old dish was ordered. `contest-39`: two
   questions where one was wanted.
-- **The price check is too strict.** It fails "that leaves ₹40 of your ₹500", "₹52 cheaper" and "the better idli would make it
-  ₹953". All are correct sums from tool prices. They were read by hand. The check was left as it is, so the published
-  `-hard` files show 51 of 54 for both models.
+- **The price check was too strict.** It failed "that leaves ₹40 of your ₹500", "₹52 cheaper" and "the better idli would make it
+  ₹953". All are correct sums from tool prices. They were read by hand. The published `-hard` files were scored before the
+  fix below, so they show 51 of 54 for both models.
 - **Sonnet's last pass is incomplete.** The API key ran out of credits: 61 conversations crashed for that and 1 for a dropped
   connection. They are left out of the 322.
 - **What this doesn't show.** The sample is small, a script plays the customer, and "real mistake" was judged by reading the
   transcripts, not by the scorer.
+
+## The published Sonnet 5.6 run, 24 December
+
+After the comparison, the price check was changed once (commit `8a2116f`): it accepts the gap between two amounts that are in
+the reply or that the user said. Nothing else was changed, and the prompt is the one tuned on Haiku.
+
+**Full run:** 344 of 348 (116 requests, 3 times each), no rule broken, $6.59. All four misses are still the price check:
+
+- `contest-37`: Genie offered two dishes as a pair "₹613 for both" before a bill existed. The bill then said ₹613.
+- `unclear-two`: "a higher-rated Special Pav Bhaji for ₹46 more", where only one of the two prices was written out.
+- `hard-hindi-two-dishes`, twice: "the better-rated idli would make it ₹953, above your 900".
+
+They are kept as failures. Making the check follow every sum would let invented prices through.

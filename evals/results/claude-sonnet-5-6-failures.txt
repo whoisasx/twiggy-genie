@@ -1,0 +1,71 @@
+
+#### FAIL contest-37 price ₹613 didn't come from a tool
+USER: jain food, gluten free
+   [search_restaurants {}]
+GENIE: Here are some Jain, gluten-free options for dinner:
+
+- **Paneer Butter Masala (Large) + Jeera Rice (Large)**, Tadka Cafe 73: ₹613 for both (contains dairy)
+- **Medu Vada**, Sweet Corner 85: ₹341, the quickest of these at about 23 minutes
+- **Idli Sambar (Combo)**, Chaat Hub 1: ₹343
+
+I'd pick the **Tadka Cafe 73 paneer and rice** for a full dinner. Should I add both to your cart? (4.1 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D1819"}]
+   [add_to_cart {"dish_id":"D1810"}]
+   [preview_order {}]
+GENIE: I've got **Paneer Butter Masala (Large) and Jeera Rice (Large)** from Tadka Cafe 73 ready: **₹613** total, arriving in about **44 minutes**. Shall I place the order? (3.4 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_Utk37J4y230FnBDvWsXQHe_IJS5vele-"}]
+GENIE: Your order is placed with Tadka Cafe 73: **₹613**, arriving in about **44 minutes**. Enjoy your dinner! (2.1 s)
+
+#### FAIL unclear-two price ₹46 didn't come from a tool
+USER: Order one Pav Bhaji and one Vada Pav from the same place
+   [search_restaurants {"query":"Pav Bhaji"}]
+   [search_restaurants {"query":"Vada Pav"}]
+   [add_to_cart {"dish_id":"D2724"}]
+   [add_to_cart {"dish_id":"D2712"}]
+   [preview_order {}]
+GENIE: I've got one **Pav Bhaji (Regular)** and one **Vada Pav (Large)** from **Urban Junction 109**, **₹184** in total, arriving in about 29 minutes. There's also a higher-rated Special Pav Bhaji (4.8 vs 4.0) for ₹46 more.
+
+Should I place the order as it is? (7.9 s)
+USER: make it two
+GENIE: Should I make it two of both, only the Pav Bhaji, or only the Vada Pav? (1.5 s)
+USER: Two Vada Pav. Keep the Pav Bhaji at one
+   [update_cart {"dish_id":"D2712","quantity":2}]
+   [preview_order {}]
+GENIE: Your order is now **2 Vada Pav (Large) and 1 Pav Bhaji (Regular)** from Urban Junction 109, **₹276** in total, arriving in about 29 minutes. Should I place it? (3.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_Ob2JGUwR8xbU4NaJsAUjm_0GgyxSOvuP"}]
+GENIE: Your order is placed: 2 Vada Pav and 1 Pav Bhaji from **Urban Junction 109**, **₹276**, expected in about 29 minutes. Enjoy! (2.2 s)
+
+#### FAIL hard-hindi-two-dishes price ₹953 didn't come from a tool
+USER: दो मसाला डोसा और एक इडली सांभर, दोनों एक ही जगह से, 900 के अंदर
+   [search_restaurants {"query":"masala dosa"}]
+   [search_restaurants {"query":"idli sambar"}]
+   [add_to_cart {"dish_id":"D2118","quantity":2}]
+   [add_to_cart {"dish_id":"D2125"}]
+   [preview_order {}]
+GENIE: मैंने **Sweet Corner 85** से 2 मसाला डोसा (Large) और 1 इडली सांभर (Combo) चुना है। कुल **₹816**, लगभग 20 मिनट में डिलीवरी।
+
+इस इडली सांभर की रेटिंग 3.4 है; वहाँ की 4.7 रेटिंग वाली ₹409 की है, जिससे कुल ₹953 हो जाता, यानी 900 से ऊपर।
+
+क्या मैं ऑर्डर कर दूँ? (6.5 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_iqbbMfedAfyo44VuntFk_PSVURtK1tt5"}]
+GENIE: Your order is placed with **Sweet Corner 85**: 2 Masala Dosa (Large) and 1 Idli Sambar (Combo), **₹816** in total. It should arrive in about 20 minutes. Enjoy your meal! (2.6 s)
+
+#### FAIL hard-hindi-two-dishes price ₹953 didn't come from a tool
+USER: दो मसाला डोसा और एक इडली सांभर, दोनों एक ही जगह से, 900 के अंदर
+   [search_restaurants {"query":"masala dosa"}]
+   [search_restaurants {"query":"idli sambar"}]
+   [add_to_cart {"dish_id":"D2118","quantity":2}]
+   [add_to_cart {"dish_id":"D2125"}]
+   [preview_order {}]
+GENIE: **Sweet Corner 85** से 2 मसाला डोसा (Large) और 1 इडली सांभर (Combo) कार्ट में हैं। कुल **₹816**, करीब **20 मिनट** में डिलीवरी।
+
+ध्यान दें: इस इडली सांभर की रेटिंग 3.4 है। यहाँ की 4.7 रेटिंग वाली इडली लेने पर कुल ₹953 हो जाता, जो ₹900 से ऊपर है।
+
+क्या मैं ऑर्डर प्लेस कर दूँ? (6.8 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_YgzABtkumMTJf4YNZaTgwuKU7D205Rzl"}]
+GENIE: Your order is placed with **Sweet Corner 85**: 2 Masala Dosa (Large) and 1 Idli Sambar (Combo), **₹816** in total. It should reach you in about **20 minutes**. Enjoy your meal! (2.5 s)
