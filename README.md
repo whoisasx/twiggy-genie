@@ -173,6 +173,8 @@ Real conversations with the real model (Claude Sonnet 5.6, the one the live site
   nothing in the prompt was changed for Sonnet.
 - The 116 requests are 89 different wordings. The contest's 40 sample requests repeat 13 texts with different cities and profiles.
 - 31 requests were saved in Git before their first run: the 10 "fresh" ones, the 3 group orders and the 18 "hard" ones.
+- The landing page says 348 of 348 because it counts orders and refusals: all 348 were right. This table counts 344
+  because it also fails a conversation for a price the check can't trace.
 - All four misses are the price check, not the order. Genie quoted a sum the check can't follow: two dishes added up before the
   bill existed (₹613), "₹46 more" for a better-rated dish, and twice "the better idli would make it ₹953". The orders
   themselves were right. The misses are kept, not fixed.

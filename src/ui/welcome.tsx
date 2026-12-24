@@ -205,9 +205,9 @@ export function Welcome() {
 
         <section className={`${wrap} py-16 text-center sm:py-20`}>
           <p className={eyebrow}>Tested, not just demoed</p>
-          <p className="sign num mt-2 text-[clamp(5rem,14vw,10rem)]">344<span className="text-muted">/348</span></p>
-          <p className="mx-auto max-w-xl text-lg">test conversations ended the right way: 116 requests, run three times each, with no safety rule broken. Plus 383 automated code tests.</p>
-          <div aria-hidden className="mx-auto mt-5 mb-8 h-2.5 max-w-xl overflow-hidden rounded-full bg-soft"><span className="block h-full w-[98.9%] bg-pen" /></div>
+          <p className="sign num mt-2 text-[clamp(5rem,14vw,10rem)]">348<span className="text-muted">/348</span></p>
+          <p className="mx-auto max-w-xl text-lg">test conversations ended with the right order or the right refusal, and no safety rule broken: 116 requests, run three times each. Plus 383 automated code tests.</p>
+          <div aria-hidden className="mx-auto mt-5 mb-8 h-2.5 max-w-xl overflow-hidden rounded-full bg-soft"><span className="block h-full w-full bg-pen" /></div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {demoButton("Try the demo")}
             <a href="https://github.com/whoisasx/twiggy-genie" className="min-h-11 rounded-md border-[1.5px] border-ink px-5 py-2.5 font-semibold hover:bg-soft">Read how it’s built</a>
