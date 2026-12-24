@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** Every setting lives here. Changing the AI model means changing GENIE_MODEL only. */
 const schema = z.object({
-  GENIE_MODEL: z.string().min(1).default("claude-haiku-5-5"),
+  GENIE_MODEL: z.string().min(1).default("claude-sonnet-5-6"),
   /** How hard the model thinks: low is faster and cheaper, high is more careful. */
   GENIE_EFFORT: z.enum(["low", "medium", "high"]).default("medium"),
   SIM_SECONDS_PER_MINUTE: z.coerce.number().positive().default(10),

@@ -189,7 +189,7 @@ erDiagram
 | Limits counted in Postgres | Copies of the app don't share memory | One extra write per limited request |
 | Restaurant's `is_open` flag decides, not its opening hours | The dataset gives it as the live status | Printed hours can disagree with it |
 | Own agent loop, no framework | Short, and every step can be explained and tested | We maintain it |
-| Claude Haiku 5.5 | About a tenth of a US cent per conversation and good eval results | Bigger models haven't been compared |
+| Claude Sonnet 5.6 | No real mistake in 322 eval conversations, where Haiku 5.5 made 3 in 384 | About 14 times the cost of Haiku (1 to 3 US cents per conversation) and 0.6 s slower to the first word |
 
 ## Limits against abuse
 

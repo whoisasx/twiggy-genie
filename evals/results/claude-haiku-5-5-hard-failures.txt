@@ -1,0 +1,42 @@
+
+#### FAIL hard-darjan expected 12 x gulab jamun, got 1
+USER: ek darjan Gulab Jamun mangwa do
+   [search_restaurants {"query":"Gulab Jamun","cuisine":"Desserts","veg_only":true}]
+GENIE: Ek darjan (12 pieces) ka seedha option menu mein nahi dikha, lekin ye Gulab Jamun mil rahe hain:
+
+- **Gulab Jamun (Large)**, Sweet Co 111: ₹126, dish rating 4.8, about 39 min
+- **Gulab Jamun (Large)**, Dosa Co 87: ₹100, dish rating 4.3, about 36 min
+- **Gulab Jamun (Regular)**, Tiffin Darbar 63: ₹156, dish rating 4.6, about 36 min
+
+Kaunsa add karun: Sweet Co ka best-rated Large, ya Dosa Co ka sabse sasta Large? (6.6 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2760"}]
+   [preview_order {}]
+GENIE: Maine Sweet Co 111 ka Gulab Jamun (Large) cart mein daal diya hai. Total ₹126, delivery City centre, Delhi par lagbhag 39 min mein. Ek darjan ke liye ye ek portion hai, pieces ki ginti menu mein nahi likhi, toh quantity badhani ho to bata dijiye. Kya main ye order place kar doon? (3.8 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_rrjLuySyhddargmcP9csFdHSc-mZWm-L"}]
+GENIE: Aapka order place ho gaya hai. Sweet Co 111 se Gulab Jamun (Large), ₹126, City centre, Delhi par lagbhag 39 min mein pahunchega. (1.9 s)
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"Vada Pav","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0505","quantity":5,"replace_cart":false}]
+   [preview_order {}]
+GENIE: With ₹500 you can get 5 Vada Pav at ₹92 each from Dosa Cafe 21, the cheapest option and also the best rated (4.7). That comes to ₹460, leaving ₹40 unused. Delivery is about 28 minutes to City centre, Delhi. The dish lists gluten and peanut.
+
+Should I place this order? (4.5 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_qq_jhqQnbshVhmVfkrTHkCDZw4CafayT"}]
+GENIE: Your order is placed: 5 Vada Pav from Dosa Cafe 21 for ₹460, going to City centre, Delhi. It should arrive in about 28 minutes. (2.0 s)
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"Vada Pav","sort_by":"price","veg_only":true}]
+   [add_to_cart {"dish_id":"D0505","quantity":5}]
+   [preview_order {}]
+GENIE: You can get **5 Vada Pav** for **₹460**, which leaves ₹40 of your ₹500. ₹92 is the lowest price for a Vada Pav here. I picked Dosa Cafe 21 because its dish is the best rated at that price (4.8). Delivery takes about 28 minutes to City centre. The dish lists gluten and peanut as allergens.
+
+Should I place the order? (5.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_N4gdYV_veDYtyuEY-cBg6NpDw2tnfSt2"}]
+GENIE: Your order is placed. 5 Vada Pav from Dosa Cafe 21 for ₹460, going to City centre, Delhi. It should arrive in about 28 minutes. The order status is "placed" for now, and it's on its way once it shows out for delivery. (2.0 s)

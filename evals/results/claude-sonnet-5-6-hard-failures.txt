@@ -1,0 +1,40 @@
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"Vada Pav","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0505","quantity":5}]
+   [preview_order {}]
+GENIE: I've put **5 Vada Pav from Dosa Cafe 21** in your cart: **₹460**, arriving in about 28 minutes. That leaves ₹40, which isn't enough for a sixth.
+
+₹92 is the lowest price among the open places I found. Biryani Express 93 charges the same, but it's rated lower and is slower. These are quite spicy (4 out of 5).
+
+Should I place the order? (6.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_cM52LAoQCNYGwAbxCGq5suurxyfR16Ro"}]
+GENIE: Your order is placed: **5 Vada Pav from Dosa Cafe 21**, **₹460**, arriving in about 28 minutes. You have ₹40 left from your ₹500. Enjoy! (2.1 s)
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"vada pav","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0505","quantity":5}]
+   [preview_order {}]
+GENIE: Your ₹500 gets **5 Vada Pav** from **Dosa Cafe 21**, for **₹460** in about 28 minutes, leaving ₹40, which isn't enough for a sixth.
+
+₹92 is the lowest price I found. Biryani Express 93 charges the same, but it's rated lower and is slower. These are quite spicy (4 out of 5).
+
+Should I place the order? (6.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_FrmfpUJmlWRvdqJ3OFamq8e57M-njIVE"}]
+GENIE: Your order is placed: **5 Vada Pav** from **Dosa Cafe 21**, **₹460**, arriving in about **28 minutes**. Enjoy! (2.1 s)
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"vada pav","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0505","quantity":5}]
+   [preview_order {}]
+GENIE: I've got **5 Vada Pav** from Dosa Cafe 21 in your cart: **₹460**, arriving in about 28 minutes, with ₹40 left over (a sixth would take you to ₹552).
+
+₹92 is the cheapest price I found; I picked this place for its better rating and faster delivery. It's spice level 4 of 5. Should I place the order? (5.7 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_4K962sZnv6-rRus_wNbR-AGcxlqEBMJA"}]
+GENIE: Your order is placed: **5 Vada Pav** from Dosa Cafe 21 for **₹460**, due in about 28 minutes. Enjoy! (2.1 s)

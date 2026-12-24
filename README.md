@@ -156,7 +156,8 @@ npx @modelcontextprotocol/inspector --cli https://bolotwiggy.vercel.app/mcp \
 
 ## Eval results
 
-Real conversations with the real model (Claude Haiku 5.5) and the real tools, run on 23 December 2026:
+The live site runs Claude Sonnet 5.6 since 24 December. This full three-pass run is older and was made with Claude Haiku 5.5:
+real conversations with the real model and the real tools, run on 23 December 2026. The comparison of the two models follows below.
 
 | | |
 |---|---|
@@ -182,10 +183,34 @@ Real conversations with the real model (Claude Haiku 5.5) and the real tools, ru
 - Every conversation of this run, passed or failed, is in [evals/results](evals/results). A run without `--publish` writes to
   a git-ignored folder, so trying the evals can't change the published files.
 
+### Haiku 5.5 against Sonnet 5.6
+
+On 24 December both models ran every request, plus 18 new hard ones written for this comparison and saved in Git before their
+first run (long chains of changes, several limits at once, sums, Hindi and Hinglish, a three-person group order).
+
+| | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|
+| Conversations finished | 384 | 322 |
+| Real mistakes | 3 | 0 |
+| Conversations that broke a rule | 0 | 0 |
+| Hard requests alone, 3 times each | 51 of 54 | 51 of 54 |
+| Seconds until the first word, typical | 2.8 | 3.4 |
+| Cost per conversation | $0.0013 to $0.0020 | $0.013 to $0.027 |
+
+- Haiku's mistakes: "ek darjan Gulab Jamun" ordered as 1, not 12 (once in five runs); the old dish ordered after a change of
+  restaurant (once); two questions where one was wanted (once).
+- 11 more conversations (4 Haiku, 7 Sonnet) were failed by the price check for a correct sum such as "that leaves ₹40". They were
+  read by hand and are counted as passes in "real mistakes", but as failures in the "hard requests" row. The check is not fixed.
+- Sonnet finished fewer conversations because the API key ran out of credits during its last pass: 61 were lost to that and 1
+  to a dropped connection. Those are left out, not counted as failures.
+- 3 in 384 against 0 in 322 points one way but is a small sample. The site moved to Sonnet on that evidence and on the quality
+  of its replies, knowing it costs about 14 times more.
+- The hard runs of both models are in [evals/results](evals/results), in the files ending in `-hard`.
+
 What failed, what changed, how scoring works and what these numbers don't show: [evals/README.md](evals/README.md).
 
 ```bash
-npm run eval                 # every request once: about a minute and 11 US cents
+npm run eval                 # every request once: about two minutes and 2 US dollars on Sonnet 5.6
 npm run eval -- --repeat 3   # the run above. Exits with code 1 if anything fails
 ```
 
@@ -206,7 +231,7 @@ npm run dev                  # http://localhost:3000
 |---|---|---|
 | `DATABASE_URL` | Yes | Postgres connection string |
 | `ANTHROPIC_API_KEY` | For the chat and evals | The MCP server works without it |
-| `GENIE_MODEL` | No | Default `claude-haiku-5-5` |
+| `GENIE_MODEL` | No | Default `claude-sonnet-5-6`. `claude-haiku-5-5` costs about 14 times less |
 | `GENIE_EFFORT` | No | How hard Genie thinks: `low`, `medium` (default) or `high` |
 | `SIM_SECONDS_PER_MINUTE` | No | Real seconds per simulated minute, default 10 |
 
@@ -253,4 +278,4 @@ an order was placed told the user "your cart is safe". Search found nothing for 
 
 **Where AI is deliberately not used:** allergy, diet, price and confirmation rules are ordinary code, and so is the eval scoring.
 
-The app itself uses Claude Haiku 5.5 for the chat.
+The app itself uses Claude Sonnet 5.6 for the chat (Claude Haiku 5.5 until 24 December).

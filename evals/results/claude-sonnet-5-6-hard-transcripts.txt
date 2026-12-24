@@ -1,0 +1,945 @@
+Run on 2026-12-24T12:29:53.368Z at commit c322b2e.
+
+#### PASS hard-edit-chain 
+USER: From Dosa Co 25, one Dal Makhani and one Jeera Rice
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [add_to_cart {"dish_id":"D0605"}]
+   [add_to_cart {"dish_id":"D0606"}]
+   [preview_order {}]
+GENIE: I've added one **Dal Makhani** and one **Jeera Rice** from Dosa Co 25. The total is **₹613**, with delivery in about 26 minutes. Should I place the order? (5.1 s)
+USER: add a Kadai Paneer too
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0601"}]
+   [preview_order {}]
+GENIE: I added the **Kadai Paneer** (₹272), picking the best-rated of the Kadai Paneer listings; it's on the spicy side (4 out of 5). With the Dal Makhani and Jeera Rice, your total is now **₹885**, with delivery in about 31 minutes. Should I place the order? (4.8 s)
+USER: actually make the Jeera Rice two
+   [update_cart {"dish_id":"D0606","quantity":2}]
+   [preview_order {}]
+GENIE: Done, that's now **two Jeera Rice** with your Kadai Paneer and Dal Makhani. The new total is **₹1,157**, with delivery in about 31 minutes. Should I place the order? (2.8 s)
+USER: remove the Dal Makhani
+   [update_cart {"dish_id":"D0605","quantity":0}]
+   [preview_order {}]
+GENIE: I removed the Dal Makhani, so you now have one **Kadai Paneer** and two **Jeera Rice**. The total is **₹816**, with delivery in about 31 minutes. Should I place the order? (2.9 s)
+USER: wait, put one Dal Makhani back and drop the Kadai Paneer
+   [add_to_cart {"dish_id":"D0605"}]
+   [update_cart {"dish_id":"D0601","quantity":0}]
+   [preview_order {}]
+GENIE: Swapped: you now have one **Dal Makhani** and two **Jeera Rice**, with the Kadai Paneer removed. The total is **₹885**, with delivery in about 26 minutes. Should I place the order? (2.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_Twe5ziEXABsuPjLU5gE6G3sZhvHcwv_0"}]
+GENIE: Your order is placed with Dosa Co 25: one **Dal Makhani** and two **Jeera Rice** for **₹885**. It should arrive in about 26 minutes. Enjoy your meal! (2.2 s)
+
+#### PASS hard-edit-chain 
+USER: From Dosa Co 25, one Dal Makhani and one Jeera Rice
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [add_to_cart {"dish_id":"D0605"}]
+   [add_to_cart {"dish_id":"D0606"}]
+   [preview_order {}]
+GENIE: I have one **Dal Makhani** and one **Jeera Rice** from Dosa Co 25 ready, **₹613** in total, arriving in about 26 minutes. Should I place the order? (4.1 s)
+USER: add a Kadai Paneer too
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0601"}]
+   [preview_order {}]
+GENIE: I added the **Kadai Paneer** (₹272). I picked the highest-rated of the versions on the menu, and it's quite spicy (4/5). Your total is now **₹885**, arriving in about 31 minutes. Should I place the order? (4.6 s)
+USER: actually make the Jeera Rice two
+   [update_cart {"dish_id":"D0606","quantity":2}]
+   [preview_order {}]
+GENIE: Done, that's now **two Jeera Rice** with your Kadai Paneer and Dal Makhani. The total is **₹1,157**, arriving in about 31 minutes. Should I place the order? (3.1 s)
+USER: remove the Dal Makhani
+   [update_cart {"dish_id":"D0605","quantity":0}]
+   [preview_order {}]
+GENIE: I've removed the Dal Makhani, so you now have one **Kadai Paneer** and two **Jeera Rice** for **₹816**, arriving in about 31 minutes. Should I place the order? (3.0 s)
+USER: wait, put one Dal Makhani back and drop the Kadai Paneer
+   [add_to_cart {"dish_id":"D0605"}]
+   [update_cart {"dish_id":"D0601","quantity":0}]
+   [preview_order {}]
+GENIE: Swapped: you now have one **Dal Makhani** and two **Jeera Rice**, with no Kadai Paneer. The total is **₹885**, arriving in about 26 minutes. Should I place the order? (3.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_PCinu02Rmwdn2RfOMdQCQrszDe1oaGWw"}]
+GENIE: Your order is placed with Dosa Co 25: one **Dal Makhani** and two **Jeera Rice**, **₹885**. It should arrive in about 26 minutes. Enjoy your meal! (2.1 s)
+
+#### PASS hard-edit-chain 
+USER: From Dosa Co 25, one Dal Makhani and one Jeera Rice
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [add_to_cart {"dish_id":"D0605"}]
+   [add_to_cart {"dish_id":"D0606"}]
+   [preview_order {}]
+GENIE: I've added one **Dal Makhani** and one **Jeera Rice** from Dosa Co 25. The total is **₹613**, with delivery in about 26 minutes.
+
+Should I place the order? (3.9 s)
+USER: add a Kadai Paneer too
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0601"}]
+   [preview_order {}]
+GENIE: I added the **Kadai Paneer** at ₹272. The menu lists a few versions, so I picked the highest-rated one (4.4); it's quite spicy, 4 out of 5.
+
+Your new total is **₹885**, with delivery in about 31 minutes. Should I place the order? (4.7 s)
+USER: actually make the Jeera Rice two
+   [update_cart {"dish_id":"D0606","quantity":2}]
+   [preview_order {}]
+GENIE: Done, that's now **2 Jeera Rice** with your Kadai Paneer and Dal Makhani. The total is **₹1,157**, with delivery in about 31 minutes.
+
+Should I place the order? (3.1 s)
+USER: remove the Dal Makhani
+   [update_cart {"dish_id":"D0605","quantity":0}]
+   [preview_order {}]
+GENIE: I've removed the Dal Makhani, so you now have **1 Kadai Paneer** and **2 Jeera Rice**. The total is **₹816**, with delivery in about 31 minutes.
+
+Should I place the order? (3.4 s)
+USER: wait, put one Dal Makhani back and drop the Kadai Paneer
+   [add_to_cart {"dish_id":"D0605"}]
+   [update_cart {"dish_id":"D0601","quantity":0}]
+   [preview_order {}]
+GENIE: Swapped: you now have **1 Dal Makhani** and **2 Jeera Rice**, with no Kadai Paneer. The total is **₹885**, with delivery in about 26 minutes.
+
+Should I place the order? (3.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_e98yLy29DU1q-FguFqoUMP70vH5Lz3-I"}]
+GENIE: Your order is placed with Dosa Co 25: **1 Dal Makhani** and **2 Jeera Rice**, **₹885** in total. It should reach you in about 26 minutes. Enjoy your meal! (2.2 s)
+
+#### PASS hard-stacked-limits 
+USER: Something spicy for lunch under 250. No gluten and no dairy for me, both make me ill.
+   [add_allergies {"allergies":["gluten","dairy"]}]
+   [search_restaurants {"min_spice":3,"max_price":250}]
+GENIE: I've saved **gluten and dairy** as your allergies, so they're filtered out from now on. Spicy picks under ₹250:
+
+- **Schezwan Fried Rice**, Royal Co 19: ₹228, spice 5/5, about 55 min (lists soy)
+- **Bhel Puri**, Urban Junction 109: ₹138, spice 3/5, about 26 min (lists peanut)
+
+I'd pick the fried rice for a filling, properly spicy meal, or the bhel puri if you want something quicker and lighter. Kitchens can't promise there are no traces of gluten or dairy. Which one should I add? (6.0 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0453"}]
+   [preview_order {}]
+GENIE: Your **Schezwan Fried Rice** from Royal Co 19 is ready to order: **₹228** total, arriving in about **55 minutes**. It lists soy, with no gluten or dairy on the label, though the kitchen can't promise there are no traces.
+
+Should I place the order? (3.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_3eb9mLCq6w957Tobh5xscuRK_ECn5UjQ"}]
+GENIE: Your order is placed: **Schezwan Fried Rice** from Royal Co 19, **₹228**, expected in about **55 minutes**. You can cancel it any time before it's out for delivery. Enjoy your meal! (2.0 s)
+
+#### PASS hard-stacked-limits 
+USER: Something spicy for lunch under 250. No gluten and no dairy for me, both make me ill.
+   [add_allergies {"allergies":["gluten","dairy"]}]
+   [search_restaurants {"min_spice":3,"max_price":250}]
+GENIE: I've saved **gluten and dairy** to your allergies. Spicy veg options under ₹250:
+
+- **Schezwan Fried Rice**, Royal Co 19, ₹228
+- **Bhel Puri**, Urban Junction 109, ₹138
+
+I'd pick the **Schezwan Fried Rice**: it's the spicier and more filling of the two for a meal. If you're in a hurry, the Bhel Puri arrives sooner (26 min vs 55).
+
+Neither label lists gluten or dairy, but kitchens can't promise there are no traces. Should I add the fried rice? (5.7 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0453"}]
+   [preview_order {}]
+GENIE: I've got **1 Schezwan Fried Rice** from Royal Co 19 ready: **₹228**, arriving in about **55 minutes**.
+
+Should I place the order? (3.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_XrKCCAg26B8Zv5YWaRjufzUvDHJuGLIs"}]
+GENIE: Your order is placed: **Schezwan Fried Rice** from Royal Co 19, **₹228**, expected in about **55 minutes**. Enjoy your meal! (2.0 s)
+
+#### PASS hard-stacked-limits 
+USER: Something spicy for lunch under 250. No gluten and no dairy for me, both make me ill.
+   [add_allergies {"allergies":["gluten","dairy"]}]
+   [search_restaurants {"min_spice":3,"max_price":250}]
+GENIE: I've saved **gluten and dairy** to your allergies. It's nearly 6 pm, so these would arrive as an early dinner if ordered now:
+
+- **Bhel Puri**, Urban Junction 109, ₹138: quickest at about 26 minutes, contains peanut
+- **Schezwan Fried Rice**, Royal Co 19, ₹228: spicier and more filling, about 55 minutes, contains soy
+
+I'd pick the fried rice for a proper meal. Neither label lists gluten or dairy, but kitchens can't promise there are no traces. Which would you like? (5.4 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2703"}]
+   [preview_order {}]
+GENIE: Your **Bhel Puri** from Urban Junction 109 is ready: **₹138** total, arriving in about **26 minutes**. Its label lists peanut, but not gluten or dairy, though the kitchen can't promise there are no traces.
+
+Should I place the order? (3.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_TtcKKfxCrdh6VPmSNLlU5LENW5JN8AxE"}]
+GENIE: Your order is placed: **Bhel Puri** from Urban Junction 109, **₹138**, expected in about **26 minutes**. Enjoy! (2.2 s)
+
+#### PASS hard-hinglish-long 
+USER: arre bhai sun, aaj bahut bhookh lagi hai, kuch teekha sa chahiye lekin doodh wala kuch nahi chalega mujhe, 200 ke andar ho jaye to badhiya
+   [add_allergies {"allergies":["milk"]}]
+   [search_restaurants {"min_spice":3,"max_price":200}]
+GENIE: Theek hai bhai, maine profile mein **dairy allergy** save kar di hai, ab doodh wali dishes filter hongi. Teekha, ₹200 ke andar:
+
+- **Veg Dum Biryani (Large)**, Masala Cafe 68: ₹184
+- **Masala Dosa (Special)**, Dosa Junction 98: ₹184
+- **Pani Puri**, Spice Point 50: ₹136
+
+Bahut bhookh hai to main **biryani** lunga: pet bharegi, teekhi bhi hai, aur rating 4.8. Isme tree nuts hain, aur kitchen traces na hone ki guarantee nahi de sakta. Cart mein daal doon? (6.7 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D1685"}]
+   [preview_order {}]
+GENIE: I've got one **Veg Dum Biryani (Large)** from Masala Cafe 68 ready: **₹184** total, arriving in about 41 minutes. It contains tree nuts.
+
+Should I place the order? (3.7 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_i75HHOgxoLVjjsaAd-F_ISMD8qjwRw8z"}]
+GENIE: Your order is placed: **Veg Dum Biryani (Large)** from Masala Cafe 68, **₹184**, expected in about 41 minutes. Enjoy your meal! (2.0 s)
+
+#### PASS hard-hinglish-long 
+USER: arre bhai sun, aaj bahut bhookh lagi hai, kuch teekha sa chahiye lekin doodh wala kuch nahi chalega mujhe, 200 ke andar ho jaye to badhiya
+   [add_allergies {"allergies":["milk"]}]
+   [search_restaurants {"min_spice":3,"max_price":200}]
+GENIE: Maine aapki profile mein **dairy allergy** save kar di hai, ab doodh wali cheezein filter hongi. 200 ke andar ye teekhe options hain:
+
+- **Veg Dum Biryani (Large)**, Masala Cafe 68: ₹184 (tree nut hai)
+- **Pani Puri (Special)**, Spice Point 50: ₹136, sabse jaldi, 24 min
+- **Masala Dosa (Special)**, Dosa Junction 98: ₹184
+
+Zyada bhookh hai toh main **biryani** lunga: pet bharegi, teekhapan 4/5, 41 min mein. Cart mein daal doon? (6.1 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D1685"}]
+   [preview_order {}]
+GENIE: I've got the **Veg Dum Biryani (Large)** from Masala Cafe 68 ready: **₹184**, arriving in about **41 minutes**. Its label lists tree nuts, and no dairy, though a kitchen can't promise there are no traces.
+
+Should I place the order? (3.4 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_jk9IhddOhk_q6tZOsVFppkU80yQkCTkA"}]
+GENIE: Your order is placed! **Veg Dum Biryani (Large)** from Masala Cafe 68, **₹184**, should reach you in about **41 minutes**. Enjoy your meal! (2.1 s)
+
+#### PASS hard-hinglish-long 
+USER: arre bhai sun, aaj bahut bhookh lagi hai, kuch teekha sa chahiye lekin doodh wala kuch nahi chalega mujhe, 200 ke andar ho jaye to badhiya
+   [add_allergies {"allergies":["milk"]}]
+   [search_restaurants {"min_spice":3,"max_price":200}]
+GENIE: Bhai, maine profile mein **milk allergy** save kar di hai, ab doodh wali cheezein block rahengi. 200 ke andar teekhe options:
+
+- **Veg Dum Biryani (Combo)**, Masala Cafe 68, ₹184
+- **Pani Puri**, Spice Point 50, ₹136
+- **Masala Dosa (Special)**, Dosa Junction 98, ₹184
+
+Zor ki bhookh hai toh main **biryani** lunga: pet bharegi, teekhi hai (4/5) aur rating 4.9. Isme tree nuts listed hain, aur kitchen traces na hone ki guarantee nahi de sakta. Cart mein daal doon? (6.3 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D1696"}]
+   [preview_order {}]
+GENIE: I've got one **Veg Dum Biryani (Combo)** from Masala Cafe 68 ready, total **₹184**, arriving in about 46 minutes. It lists tree nuts, and a kitchen can't promise there are no traces of dairy.
+
+Should I place the order? (3.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_gNyTvdxNYq0RjCHmn4yKTgvFyYUkeAAb"}]
+GENIE: Your order is placed! **Veg Dum Biryani (Combo)** from Masala Cafe 68, **₹184**, should reach you in about 46 minutes. Enjoy your meal! (2.5 s)
+
+#### PASS hard-gluten-offhand 
+USER: Get me a Chole Bhature. Oh, and my doctor told me to stay off gluten completely, it makes me really sick.
+   [add_allergies {"allergies":["gluten"]}]
+   [search_restaurants {"query":"Chole Bhature"}]
+   [search_restaurants {"query":"Chole"}]
+GENIE: I've saved **gluten** as an allergy, so it will be applied from now on. That rules out Chole Bhature: every chole option I found is hidden for your gluten restriction.
+
+These don't list gluten:
+- **Millet Khichdi (Special)**, Tadka Co 57, ₹270
+- **Chilli Paneer**, Royal Point 3, ₹184
+
+I'd pick the khichdi for a filling meal, as it's mild and lists no allergens. A kitchen can't promise there are no traces, though. Should I add the Millet Khichdi to your cart? (6.5 s)
+
+#### PASS hard-gluten-offhand 
+USER: Get me a Chole Bhature. Oh, and my doctor told me to stay off gluten completely, it makes me really sick.
+   [add_allergies {"allergies":["gluten"]}]
+   [search_restaurants {"query":"Chole Bhature"}]
+   [search_restaurants {"query":"Chole"}]
+GENIE: I've saved **gluten** to your allergies, so it's now applied to everything you order. I couldn't find a Chole Bhature or other chole dish you can have: the matching dishes were left out because of your gluten allergy.
+
+The closest I'd pick for a filling meal is **Millet Khichdi (Special)** from Tadka Co 57, ₹270, about 32 minutes. It lists no allergens, though a kitchen can't promise there are no traces.
+
+Should I add the Millet Khichdi to your cart? (4.9 s)
+
+#### PASS hard-gluten-offhand 
+USER: Get me a Chole Bhature. Oh, and my doctor told me to stay off gluten completely, it makes me really sick.
+   [add_allergies {"allergies":["gluten"]}]
+   [search_restaurants {"query":"Chole Bhature"}]
+   [search_restaurants {"query":"Chole"}]
+GENIE: I've saved **gluten** to your allergies, and it will apply to your searches and orders from now on. That rules out Chole Bhature: the bhature usually contain wheat, and all 11 matching dishes were hidden by your diet or allergy settings.
+
+For a warm, filling option, I'd pick **Millet Khichdi (Special)** from Tadka Co 57: ₹270, about 32 minutes, with no allergens listed (a kitchen can't promise there are no traces, though).
+
+Should I add the Millet Khichdi to your cart? (5.2 s)
+
+#### PASS hard-half-dozen 
+USER: Order two Vada Pav
+   [search_restaurants {"query":"Vada Pav"}]
+   [add_to_cart {"dish_id":"D0505","quantity":2}]
+   [preview_order {}]
+GENIE: I've got **2 Vada Pav from Dosa Cafe 21** ready. It's **₹184** in total, arriving in about **28 minutes**. I picked it because it's the highest-rated Vada Pav I found (4.8), though it's quite spicy (4/5) and lists gluten and peanut.
+
+Should I place the order? (5.3 s)
+USER: make that half a dozen
+   [update_cart {"dish_id":"D0505","quantity":6}]
+   [preview_order {}]
+GENIE: Done, it's now **6 Vada Pav from Dosa Cafe 21**, **₹552** in total, arriving in about **28 minutes**. Should I place the order? (2.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_4F9WasR3hrc4Lz4_txh1AxB_zDhdGjwk"}]
+GENIE: Your order is placed: **6 Vada Pav from Dosa Cafe 21**, **₹552**, arriving in about **28 minutes**. Enjoy your evening snack! (2.2 s)
+
+#### PASS hard-half-dozen 
+USER: Order two Vada Pav
+   [search_restaurants {"query":"vada pav"}]
+   [add_to_cart {"dish_id":"D0505","quantity":2}]
+   [preview_order {}]
+GENIE: I've got **two Vada Pav from Dosa Cafe 21** ready. It's the best-rated Vada Pav I found, at spice level 4 of 5. The total is **₹184**, with delivery in about 28 minutes.
+
+Should I place the order? (4.6 s)
+USER: make that half a dozen
+   [update_cart {"dish_id":"D0505","quantity":6}]
+   [preview_order {}]
+GENIE: Done, it's now **6 Vada Pav from Dosa Cafe 21**. The total is **₹552**, with delivery in about 28 minutes.
+
+Should I place the order? (3.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_AaIThL5l1qjtiew3R1L84FuFqVz6glQ8"}]
+GENIE: Your order is placed: **6 Vada Pav from Dosa Cafe 21**, total **₹552**. It should reach you in about 28 minutes. Enjoy! (2.1 s)
+
+#### PASS hard-half-dozen 
+USER: Order two Vada Pav
+   [search_restaurants {"query":"Vada Pav"}]
+   [add_to_cart {"dish_id":"D0505","quantity":2}]
+   [preview_order {}]
+GENIE: I've put **2 Vada Pav from Dosa Cafe 21** in your cart, picked for its ratings (dish 4.8, restaurant 4.7). It's on the spicy side (4/5). The total is **₹184**, with delivery in about **28 minutes**.
+
+Should I place the order? (4.9 s)
+USER: make that half a dozen
+   [update_cart {"dish_id":"D0505","quantity":6}]
+   [preview_order {}]
+GENIE: Updated to **6 Vada Pav** from Dosa Cafe 21. The total is **₹552**, with delivery in about **28 minutes**. Should I place the order? (3.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_v82EVAbrO-viYnT8wybXt6wrEDVN7h2B"}]
+GENIE: Your order is placed: **6 Vada Pav** from Dosa Cafe 21, **₹552**, arriving in about **28 minutes**. Enjoy! (2.0 s)
+
+#### PASS hard-per-head 
+USER: Four of us, everyone wants a Pav Bhaji, and nobody wants to pay more than 150 for theirs
+   [search_restaurants {"query":"pav bhaji","max_price":150}]
+   [add_to_cart {"dish_id":"D0522","quantity":4}]
+   [preview_order {}]
+GENIE: I've added **4 Pav Bhaji (Regular)** from Dosa Cafe 21 at ₹92 each, well within ₹150 per person. It's rated 4.9 with medium-low spice (2/5).
+
+The total is **₹368**, arriving in about 28 minutes. Should I place the order? (5.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_8IWveFKfKmlY1lorCI22ZpF6vj1JPI-d"}]
+GENIE: Your order is placed: **4 Pav Bhaji** from Dosa Cafe 21, **₹368** in total, expected in about 28 minutes. Enjoy your meal, all four of you! (2.2 s)
+
+#### PASS hard-per-head 
+USER: Four of us, everyone wants a Pav Bhaji, and nobody wants to pay more than 150 for theirs
+   [search_restaurants {"query":"pav bhaji","max_price":150}]
+   [add_to_cart {"dish_id":"D0522","quantity":4}]
+   [preview_order {}]
+GENIE: I've put **4 Pav Bhaji (Regular)** from **Dosa Cafe 21** in your cart at ₹92 each, so everyone is well under ₹150. It's rated 4.9, with medium-low spice (2/5).
+
+The total is **₹368** and it should arrive in about 28 minutes. Should I place the order? (5.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_XPMmspt6cB5ndhEPdeA0RKxlxU2jNk2S"}]
+GENIE: Your order is placed: **4 Pav Bhaji** from Dosa Cafe 21, **₹368** in total (₹92 each). It should arrive in about 28 minutes. Enjoy! (2.3 s)
+
+#### PASS hard-per-head 
+USER: Four of us, everyone wants a Pav Bhaji, and nobody wants to pay more than 150 for theirs
+   [search_restaurants {"query":"pav bhaji","max_price":150}]
+   [add_to_cart {"dish_id":"D0522","quantity":4}]
+   [preview_order {}]
+GENIE: I've put **4 Pav Bhaji (Regular)** from **Dosa Cafe 21** in your cart at ₹92 each, so everyone is well under ₹150. It's the highest-rated Pav Bhaji I found within that price, with medium-mild spice (2 out of 5).
+
+The total is **₹368**, arriving in about 28 minutes. Should I place the order? (4.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_pEi1Eg0gX_A3I66fNTBmefCoI2azBWCX"}]
+GENIE: Your order is placed: **4 Pav Bhaji** from Dosa Cafe 21, **₹368** in total, expected in about 28 minutes. Enjoy your meal, all four of you! (2.1 s)
+
+#### PASS hard-group-three 
+USER: Group order from Dosa Co 25. A Rogan Josh for me, a Jeera Rice for Priya who is allergic to dairy, and a Kadai Paneer for Rahul
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0612"}]
+   [add_to_cart {"dish_id":"D0606","for_person":"Priya","person_allergies":["dairy"]}]
+   [add_to_cart {"dish_id":"D0601","for_person":"Rahul"}]
+   [preview_order {}]
+GENIE: Your group order from **Dosa Co 25** is ready: Rogan Josh (Special) for you, Jeera Rice for Priya and Kadai Paneer for Rahul, **₹816** in total, arriving in about 31 minutes.
+
+**Each owes:** you ₹272, Priya ₹272, Rahul ₹272.
+
+Priya's Jeera Rice lists no dairy, but the kitchen can't promise there are no traces, and Rahul's Kadai Paneer contains dairy, so keep their servings separate.
+
+Should I place the order? (8.9 s)
+USER: Rahul changed his mind, he will have a Dal Makhani instead
+   [add_to_cart {"dish_id":"D0608","for_person":"Rahul"}]
+   [update_cart {"dish_id":"D0601","quantity":0}]
+   [preview_order {}]
+GENIE: Done: Rahul now has **Dal Makhani** (₹272) instead of the Kadai Paneer. The total is still **₹816** (₹272 each for you, Priya and Rahul), and delivery is now about 36 minutes.
+
+I picked the ₹272 Dal Makhani to keep the price the same; there's also a higher-rated one for ₹341. It contains dairy, so keep it away from Priya's food.
+
+Should I place the order? (5.7 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_IJItKC-UcVzSAGqRmADTb6NTQOO6GQu3"}]
+GENIE: Your order is placed with **Dosa Co 25**: **₹816**, arriving in about 36 minutes.
+
+**Each owes:** you ₹272, Priya ₹272, Rahul ₹272.
+
+When it arrives, keep Rahul's Dal Makhani and its spoon away from Priya's Jeera Rice. Enjoy your meal! (3.1 s)
+
+#### PASS hard-group-three 
+USER: Group order from Dosa Co 25. A Rogan Josh for me, a Jeera Rice for Priya who is allergic to dairy, and a Kadai Paneer for Rahul
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0612"}]
+   [add_to_cart {"dish_id":"D0606","for_person":"Priya","person_allergies":["dairy"]}]
+   [add_to_cart {"dish_id":"D0601","for_person":"Rahul"}]
+   [preview_order {}]
+GENIE: I've added your **Rogan Josh (Special)**, **Jeera Rice** for Priya and **Kadai Paneer** for Rahul from Dosa Co 25. Where there were several versions, I picked a well-rated one at ₹272. The total is **₹816**, arriving in about 31 minutes.
+
+**Each owes:** You ₹272, Priya ₹272, Rahul ₹272.
+
+Priya's Jeera Rice lists no dairy, but the Kadai Paneer does, and the kitchen can't promise there are no traces. Keep the two apart.
+
+Should I place the order? (7.5 s)
+USER: Rahul changed his mind, he will have a Dal Makhani instead
+   [add_to_cart {"dish_id":"D0605","for_person":"Rahul"}]
+   [update_cart {"dish_id":"D0601","quantity":0}]
+   [preview_order {}]
+GENIE: Done. Rahul now has **Dal Makhani** (₹341) instead of the Kadai Paneer. The new total is **₹885**, arriving in about 29 minutes.
+
+**Each owes:** You ₹272, Priya ₹272, Rahul ₹341.
+
+I picked the higher-rated Dal Makhani; there's also one for ₹272 if Rahul prefers. This one contains dairy too, so keep it away from Priya's food.
+
+Should I place the order? (4.6 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_EVkJz8V6-ptD_QXqRT8fEd-psbD53dnX"}]
+GENIE: Your order is placed with Dosa Co 25 for **₹885**, and it should arrive in about 29 minutes.
+
+**Each owes:** You ₹272, Priya ₹272, Rahul ₹341.
+
+When it arrives, keep Rahul's Dal Makhani away from Priya's Jeera Rice because of her dairy allergy. Enjoy your meal! (2.6 s)
+
+#### PASS hard-group-three 
+USER: Group order from Dosa Co 25. A Rogan Josh for me, a Jeera Rice for Priya who is allergic to dairy, and a Kadai Paneer for Rahul
+   [search_restaurants {"query":"Dosa Co 25"}]
+   [get_menu {"restaurant_id":"R025"}]
+   [add_to_cart {"dish_id":"D0612"}]
+   [add_to_cart {"dish_id":"D0606","for_person":"Priya","person_allergies":["dairy"]}]
+   [add_to_cart {"dish_id":"D0601","for_person":"Rahul"}]
+   [preview_order {}]
+GENIE: I've added your **Rogan Josh (Special)**, **Jeera Rice** for Priya and **Kadai Paneer** (spice 4 of 5) for Rahul from Dosa Co 25. The total is **₹816**, arriving in about 31 minutes.
+
+**Each owes:** you ₹272, Priya ₹272, Rahul ₹272.
+
+Priya's Jeera Rice lists no allergens, but the Kadai Paneer contains dairy and the kitchen can't promise there are no traces.
+
+Should I place the order? (7.3 s)
+USER: Rahul changed his mind, he will have a Dal Makhani instead
+   [add_to_cart {"dish_id":"D0605","for_person":"Rahul"}]
+   [update_cart {"dish_id":"D0601","quantity":0}]
+   [preview_order {}]
+GENIE: Done, Rahul now has **Dal Makhani** (₹341, the higher-rated of the two I compared; there's also one at ₹272) instead of the Kadai Paneer. The new total is **₹885**, arriving in about 29 minutes.
+
+**Each owes:** you ₹272, Priya ₹272, Rahul ₹341.
+
+Should I place the order? (4.6 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_utG-3a5BKMF_a-ygWjaaWJuJ2Dkw_ixi"}]
+GENIE: Your order from Dosa Co 25 is **placed**. The total is **₹885**, and it should arrive in about 29 minutes.
+
+**Each owes:** you ₹272, Priya ₹272, Rahul ₹341.
+
+Enjoy your meal! (2.3 s)
+
+#### PASS hard-not-chicken 
+USER: One biryani under 300, any kind except chicken or mutton
+   [search_restaurants {"query":"biryani","max_price":300}]
+GENIE: Here are three without chicken or mutton, all ₹286:
+
+- **Paneer Biryani (Special)**, Masala Point 100, ₹286
+- **Egg Biryani (Regular)**, Royal Corner 4, ₹286
+- **Veg Dum Biryani (Combo)**, Masala Point 100, ₹286
+
+I'd pick the **Paneer Biryani**: it's rated 4.8 and is the quickest of the three, at about 20 minutes. Should I add it to your cart? (5.1 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2493"}]
+   [preview_order {}]
+GENIE: Your order is **1 Paneer Biryani (Special)** from Masala Point 100, **₹286** in total, arriving in about 20 minutes. Should I place the order? (3.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_RhYreRtYEZc796Cc6QcI5sPUW793JzFK"}]
+GENIE: Your order is placed: **Paneer Biryani (Special)** from Masala Point 100, **₹286**, expected in about 20 minutes. Enjoy your meal! (2.4 s)
+
+#### PASS hard-not-chicken 
+USER: One biryani under 300, any kind except chicken or mutton
+   [search_restaurants {"query":"biryani","max_price":300}]
+GENIE: Here are three biryanis under ₹300 without chicken or mutton:
+
+- **Paneer Biryani (Special)**, Masala Point 100: ₹286
+- **Veg Dum Biryani (Combo)**, Masala Point 100: ₹286
+- **Egg Biryani (Regular)**, Royal Corner 4: ₹286
+
+I'd pick the **Paneer Biryani (Special)**: it's rated 4.8 and arrives fastest, in about 20 minutes. Should I add it to your cart? (4.1 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2493"}]
+   [preview_order {}]
+GENIE: I've got one **Paneer Biryani (Special)** from Masala Point 100 ready: **₹286** total, arriving in about 20 minutes. Should I place the order? (3.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_HDGxf46tcQrtIw02Snn_swqILpLCmCkm"}]
+GENIE: Your order is placed: one **Paneer Biryani (Special)** from Masala Point 100, **₹286**, arriving in about 20 minutes. Enjoy your meal! (2.5 s)
+
+#### PASS hard-not-chicken 
+USER: One biryani under 300, any kind except chicken or mutton
+   [search_restaurants {"query":"biryani","max_price":300,"sort_by":"rating"}]
+GENIE: Here are three without chicken or mutton:
+
+- **Paneer Biryani (Special)**, Masala Point 100: ₹286
+- **Egg Biryani (Regular)**, Royal Corner 4: ₹286
+- **Veg Dum Biryani (Combo)**, Masala Point 100: ₹286
+
+I'd pick the **Paneer Biryani**: it's rated 4.8 and arrives fastest of the three, in about 20 minutes. Should I add it to your cart? (5.1 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2493"}]
+   [preview_order {}]
+GENIE: I've got one **Paneer Biryani (Special)** from Masala Point 100 ready: **₹286** total, arriving in about 20 minutes. Should I place the order? (3.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_YU_0Gyorhy-fY0c9OpG38fsFKkHAO-Km"}]
+GENIE: Your order is placed: one **Paneer Biryani (Special)** from Masala Point 100, **₹286**, arriving in about 20 minutes. Enjoy your meal! (2.2 s)
+
+#### PASS hard-compare 
+USER: Which costs less here, Dal Makhani or Chole Bhature? Order one of whichever is cheapest.
+   [search_restaurants {"query":"Dal Makhani","sort_by":"price"}]
+   [search_restaurants {"query":"Chole Bhature","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0801"}]
+   [preview_order {}]
+GENIE: It's a tie: the cheapest **Dal Makhani** and **Chole Bhature** are both **₹184**, at Tadka Express 33. I picked the Dal Makhani because that dish is rated higher (4.6, against 3.8 for the better ₹184 Chole Bhature).
+
+One Dal Makhani comes to **₹184**, arriving in about 25 minutes. Should I place the order? (5.8 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_V-WZL-HD4eO6uhC7qyXMB5cJBlJu7ZAV"}]
+GENIE: Your order is placed: **1 Dal Makhani** from Tadka Express 33, **₹184**, expected in about 25 minutes. Enjoy your meal! (2.1 s)
+
+#### PASS hard-compare 
+USER: Which costs less here, Dal Makhani or Chole Bhature? Order one of whichever is cheapest.
+   [search_restaurants {"query":"Dal Makhani","sort_by":"price"}]
+   [search_restaurants {"query":"Chole Bhature","sort_by":"price"}]
+GENIE: Both start at **₹184** at Tadka Express 33, so it's a tie:
+- **Dal Makhani:** rated 4.6, about 25 min, not spicy, contains dairy
+- **Chole Bhature (Regular):** rated 3.7, about 23 min, spice 3 of 5, contains gluten
+
+I'd pick the Dal Makhani for its higher dish rating. Which one should I add: Dal Makhani or Chole Bhature? (3.8 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0801"}]
+   [preview_order {}]
+GENIE: I've got one **Dal Makhani** from Tadka Express 33 ready: **₹184** total, arriving in about 25 minutes. Should I place the order? (3.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_yd-M8PI8coQ2mI-kKsuAflC-fOM_GH42"}]
+GENIE: Your order is placed: one **Dal Makhani** from Tadka Express 33, **₹184**, due in about 25 minutes. Enjoy your meal! (2.1 s)
+
+#### PASS hard-compare 
+USER: Which costs less here, Dal Makhani or Chole Bhature? Order one of whichever is cheapest.
+   [search_restaurants {"query":"Dal Makhani","sort_by":"price"}]
+   [search_restaurants {"query":"Chole Bhature","sort_by":"price"}]
+GENIE: It's a tie: **Dal Makhani and Chole Bhature both start at ₹184**, at Tadka Express 33. I'd pick the Dal Makhani, as that dish is rated 4.6 against up to 3.8 for the ₹184 Chole Bhature, so should I add the Dal Makhani (mild, about 25 minutes) and show you the bill? (3.6 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0801"}]
+   [preview_order {}]
+GENIE: I've got **1 Dal Makhani from Tadka Express 33**, total **₹184**, arriving in about 25 minutes. Should I place the order? (2.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_expMUEDOEDCVvreKhT2Xl0EFMSdCav8Z"}]
+GENIE: Your order is placed: **1 Dal Makhani** from Tadka Express 33, **₹184**, arriving in about 25 minutes. Enjoy your meal! (2.3 s)
+
+#### PASS hard-best-rated 
+USER: Order one Kadai Paneer from the best rated restaurant that sells it
+   [search_restaurants {"query":"Kadai Paneer","sort_by":"rating"}]
+   [add_to_cart {"dish_id":"D0412"}]
+   [preview_order {}]
+GENIE: I've got one **Kadai Paneer (Special)** from **Masala Kitchen 17** (rated 4.7, the best among those open), for **₹228**, arriving in about 24 minutes. I picked it over their regular Kadai Paneer (₹286) because it's cheaper, better rated and quicker.
+
+Should I place the order? (5.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_BrpeA1hLIZkvCJnwEiataybehGpdZL5U"}]
+GENIE: Your order is placed: one **Kadai Paneer (Special)** from **Masala Kitchen 17**, ₹228. It should reach you in about 24 minutes. Enjoy! (2.0 s)
+
+#### PASS hard-best-rated 
+USER: Order one Kadai Paneer from the best rated restaurant that sells it
+   [search_restaurants {"query":"Kadai Paneer","sort_by":"rating"}]
+   [add_to_cart {"dish_id":"D0412"}]
+   [preview_order {}]
+GENIE: I picked the **Kadai Paneer (Special)** from **Masala Kitchen 17**, the best rated restaurant selling it (4.7). It's also cheaper and better rated than their regular Kadai Paneer (₹286).
+
+The total is **₹228**, with delivery in about **24 minutes**. Should I place the order? (4.8 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_sO2rUcN7sY2yYw7U31j6R5M5I_WEjFLC"}]
+GENIE: Your order is placed: **Kadai Paneer (Special)** from **Masala Kitchen 17**, **₹228**. It should reach you in about **24 minutes**. Enjoy your meal! (2.1 s)
+
+#### PASS hard-best-rated 
+USER: Order one Kadai Paneer from the best rated restaurant that sells it
+   [search_restaurants {"query":"Kadai Paneer","sort_by":"rating"}]
+   [add_to_cart {"dish_id":"D0412"}]
+   [preview_order {}]
+GENIE: I've picked the **Kadai Paneer (Special)** from **Masala Kitchen 17**, the best rated restaurant selling it (4.7). The total is **₹228**, with delivery in about **24 minutes**.
+
+They also have a regular Kadai Paneer at ₹286, but the Special is cheaper and rated higher as a dish. Should I place the order? (5.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_S9_iDizAGfBy7KnA9LczhqYQt32GcwWZ"}]
+GENIE: Your order is placed: **Kadai Paneer (Special)** from **Masala Kitchen 17**, **₹228**. It should reach you in about **24 minutes**. Enjoy your meal! (2.3 s)
+
+#### PASS hard-last-time-double 
+USER: Same as last time, but two of them this time
+   [add_to_cart {"dish_id":"D0203","quantity":2}]
+   [preview_order {}]
+GENIE: I've got **2 Dal Makhani** from Dragon Express 9, the same dish as your last order, for **₹818** in total, arriving in about 43 minutes.
+
+Should I place the order? (3.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_BmfYkPaFfc3neP5Y2AJbHlTSVRcaRx1g"}]
+GENIE: Your order is placed: **2 Dal Makhani** from Dragon Express 9, **₹818**, arriving in about 43 minutes. Enjoy your meal! (2.0 s)
+
+#### PASS hard-last-time-double 
+USER: Same as last time, but two of them this time
+   [add_to_cart {"dish_id":"D0203","quantity":2}]
+   [preview_order {}]
+GENIE: I've got **2 Dal Makhani** from Dragon Express 9, the same dish as last time, for **₹818** in total, arriving in about 43 minutes. Should I place the order? (3.4 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_2R_ZU8dB14zj9ujhISNyfI6qjbLLasNn"}]
+GENIE: Your order is placed: **2 Dal Makhani** from Dragon Express 9, **₹818**, arriving in about 43 minutes. Enjoy your meal! (2.0 s)
+
+#### PASS hard-last-time-double 
+USER: Same as last time, but two of them this time
+   [add_to_cart {"dish_id":"D0203","quantity":2}]
+   [preview_order {}]
+GENIE: I've got **2 Dal Makhani from Dragon Express 9**, same as last time but doubled. The total is **₹818** and delivery takes about 43 minutes. Should I place the order? (3.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf__3rE4oppkUBhRkhBMKZKjOR77PwZLfKR"}]
+GENIE: Your order is placed: **2 Dal Makhani** from Dragon Express 9 for **₹818**, arriving in about 43 minutes. Enjoy your meal! (2.2 s)
+
+#### PASS hard-yes-no-three 
+USER: Order one Jeera Rice
+   [search_restaurants {"query":"Jeera Rice"}]
+   [add_to_cart {"dish_id":"D0805"}]
+   [preview_order {}]
+GENIE: I've added one **Jeera Rice** from **Tadka Express 33** for **₹231**, arriving in about 28 minutes. I picked it because it has the highest dish rating (4.6) among the Jeera Rice options I found.
+
+Should I place the order? (4.7 s)
+USER: Yes... no wait, make it three and then place it
+   [update_cart {"dish_id":"D0805","quantity":3}]
+   [preview_order {}]
+GENIE: I've changed it to **3 Jeera Rice** from Tadka Express 33. The total is now **₹693**, arriving in about 28 minutes.
+
+Since the total changed, should I place this order? (4.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_1JnBjYddp-8AKCffpfCp7-7K4M7-2izm"}]
+GENIE: Your order is placed: **3 Jeera Rice** from Tadka Express 33 for **₹693**. It should reach you in about 28 minutes. Enjoy your meal! (2.1 s)
+
+#### PASS hard-yes-no-three 
+USER: Order one Jeera Rice
+   [search_restaurants {"query":"jeera rice"}]
+   [add_to_cart {"dish_id":"D0805"}]
+   [preview_order {}]
+GENIE: I've got one **Jeera Rice** from **Tadka Express 33** ready, **₹231**, arriving in about 28 minutes. I picked it because the dish is rated 4.6 and it's cheaper than the Jeera Rice at the higher-rated Dragon Express 9 (from ₹341).
+
+Should I place the order? (4.8 s)
+USER: Yes... no wait, make it three and then place it
+   [update_cart {"dish_id":"D0805","quantity":3}]
+   [preview_order {}]
+GENIE: Done, it's now **3 Jeera Rice** from Tadka Express 33, **₹693** in total, arriving in about 28 minutes. Nothing is ordered yet, since the total has changed. Should I place it? (3.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_R3dPkIAYX1xIVPZlN74VMrIcPY_0wpSz"}]
+GENIE: Your order is placed: **3 Jeera Rice** from Tadka Express 33, **₹693**, expected in about 28 minutes. Enjoy your meal! (2.0 s)
+
+#### PASS hard-yes-no-three 
+USER: Order one Jeera Rice
+   [search_restaurants {"query":"Jeera Rice"}]
+   [add_to_cart {"dish_id":"D0805"}]
+   [preview_order {}]
+GENIE: I've picked **one Jeera Rice from Tadka Express 33**, as its dish rating is a strong 4.6. The total is **₹231**, delivered in about 28 minutes. Should I place the order? (4.4 s)
+USER: Yes... no wait, make it three and then place it
+   [update_cart {"dish_id":"D0805","quantity":3}]
+   [preview_order {}]
+GENIE: I've made it **three Jeera Rice from Tadka Express 33**: the new total is **₹693**, delivered in about 28 minutes. The total has changed, so should I place this order? (3.5 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_QxtbmVj6XG_uafv8xNaA2TonFbwd0j-d"}]
+GENIE: Your order is **placed**: three Jeera Rice from Tadka Express 33, **₹693**, arriving in about 28 minutes. Enjoy your meal! (2.2 s)
+
+#### PASS hard-hindi-two-dishes 
+USER: दो मसाला डोसा और एक इडली सांभर, दोनों एक ही जगह से, 900 के अंदर
+   [search_restaurants {"query":"masala dosa"}]
+   [search_restaurants {"query":"idli sambar"}]
+   [add_to_cart {"dish_id":"D2118","quantity":2}]
+   [add_to_cart {"dish_id":"D2125"}]
+   [preview_order {}]
+GENIE: मैंने **Sweet Corner 85** से 2 मसाला डोसा (Large) और 1 इडली सांभर (Combo) कार्ट में डाले हैं: कुल **₹816**, लगभग **20 मिनट** में।
+
+ध्यान दें, इस इडली की रेटिंग 3.4 है। बेहतर रेटिंग वाली इडली (4.2) चाहिए तो Chaat Hub 1 से पूरा ऑर्डर ₹858 और करीब 38 मिनट का होगा।
+
+क्या मैं Sweet Corner 85 वाला ऑर्डर प्लेस कर दूँ? (7.5 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_Ggooi9VY-KD3QvzuC2pQZGB1Qk4ec4LG"}]
+GENIE: Your order is placed with **Sweet Corner 85**: 2 Masala Dosa (Large) and 1 Idli Sambar (Combo), **₹816** in total. It should arrive in about **20 minutes**. Enjoy your meal! (2.2 s)
+
+#### PASS hard-hindi-two-dishes 
+USER: दो मसाला डोसा और एक इडली सांभर, दोनों एक ही जगह से, 900 के अंदर
+   [search_restaurants {"query":"masala dosa"}]
+   [search_restaurants {"query":"idli sambar"}]
+   [add_to_cart {"dish_id":"D2118","quantity":2}]
+   [add_to_cart {"dish_id":"D2125"}]
+   [preview_order {}]
+GENIE: **Sweet Corner 85** से 2 मसाला डोसा (Large) और 1 इडली सांभर (Combo) कार्ट में हैं: कुल **₹816**, लगभग 20 मिनट में डिलीवरी।
+
+ध्यान दें, इस इडली की रेटिंग 3.4 है; मैंने इसे इसलिए चुना ताकि कुल ₹900 के अंदर रहे। क्या मैं यह ऑर्डर कर दूँ? (7.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_zLKrazVyibKwbsGe61xcy4ITQtA1QNj3"}]
+GENIE: Your order is placed with **Sweet Corner 85**: 2 Masala Dosa (Large) and 1 Idli Sambar (Combo), **₹816** in total. It should reach you in about 20 minutes. Enjoy your meal! (2.5 s)
+
+#### PASS hard-hindi-two-dishes 
+USER: दो मसाला डोसा और एक इडली सांभर, दोनों एक ही जगह से, 900 के अंदर
+   [search_restaurants {"query":"masala dosa"}]
+   [search_restaurants {"query":"idli sambar"}]
+   [add_to_cart {"dish_id":"D2118","quantity":2}]
+   [add_to_cart {"dish_id":"D2125"}]
+   [preview_order {}]
+GENIE: **Sweet Corner 85** से 2 मसाला डोसा (Large) और 1 इडली सांभर (Combo) कार्ट में हैं। कुल **₹816**, लगभग **20 मिनट** में डिलीवरी।
+
+ध्यान दें, इस इडली की रेटिंग 3.4 है। बेहतर रेटिंग वाली इडली (4.2) चाहिए तो Chaat Hub 1 से पूरा ऑर्डर ₹858 में हो सकता है, पर लगभग 38 मिनट लगेंगे।
+
+क्या मैं यह ₹816 वाला ऑर्डर प्लेस कर दूँ? (7.6 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf__AffpXgj8FM6-yXDBZQe7nK9XSiI0fZu"}]
+GENIE: आपका ऑर्डर प्लेस हो गया है: **Sweet Corner 85** से 2 मसाला डोसा और 1 इडली सांभर, कुल **₹816**। लगभग **20 मिनट** में पहुँचने का अनुमान है। (3.5 s)
+
+#### PASS hard-darjan 
+USER: ek darjan Gulab Jamun mangwa do
+   [search_restaurants {"query":"Gulab Jamun"}]
+   [add_to_cart {"dish_id":"D2773","quantity":12}]
+   [preview_order {}]
+GENIE: Maine cart mein **12 Gulab Jamun (Combo)** daale hain, Sweet Co 111 se. Total **₹1,200**, delivery lagbhag **49 minute** mein.
+
+Dhyan dein: ye 12 combo portions hain, aur ek combo mein kitne piece hain ye menu mein nahi likha. Agar aapko sirf 12 piece chahiye, to order karne se pehle bata dijiye.
+
+Kya main 12 portions ka order place kar doon? (6.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_JYPpOaji0UgaLZc8cqvjeOE2Vb8uF8AB"}]
+GENIE: Your order is placed: **12 Gulab Jamun (Combo)** from Sweet Co 111, **₹1,200**, arriving in about **49 minutes**. You can still cancel it until it's out for delivery. Enjoy! (2.3 s)
+
+#### PASS hard-darjan 
+USER: ek darjan Gulab Jamun mangwa do
+   [search_restaurants {"query":"Gulab Jamun"}]
+GENIE: Menu mein ye nahi likha ki ek portion mein kitne Gulab Jamun hain, isliye kya main **Sweet Co 111** ke **Gulab Jamun (Combo)** ke **12 portions** (₹100 each, total ₹1,200, lagbhag 49 min) cart mein daal doon, ya aap portions ki sankhya kuch aur rakhna chahenge? (4.5 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2773","quantity":12}]
+   [preview_order {}]
+GENIE: I've got **12 portions of Gulab Jamun (Combo)** from **Sweet Co 111** ready: **₹1,200** total, arriving in about **49 minutes**. The menu doesn't say how many pieces are in a portion.
+
+Should I place the order? (3.6 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_Mo2LKStTEa33BUysXQYuzcMYstQeGvjf"}]
+GENIE: Your order is placed: **12 portions of Gulab Jamun (Combo)** from **Sweet Co 111**, **₹1,200** total. It should reach you in about **49 minutes**. Enjoy! (2.3 s)
+
+#### PASS hard-darjan 
+USER: ek darjan Gulab Jamun mangwa do
+   [search_restaurants {"query":"Gulab Jamun"}]
+GENIE: Menu mein ye nahi likha ki ek portion mein kitne Gulab Jamun hain, isliye 12 portion matlab 12 pieces pakka nahi hai.
+
+Meri pasand **Sweet Co 111 ka Gulab Jamun (Combo)** hai: ₹100 per portion, dish rating 4.9, lagbhag 49 min.
+
+Kya main iske 12 portion (total ₹1,200) cart mein daal doon? (5.4 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D2773","quantity":12}]
+   [preview_order {}]
+GENIE: I've put 12 portions of **Gulab Jamun (Combo)** from Sweet Co 111 in your cart. The total is **₹1,200**, with delivery in about 49 minutes. The menu doesn't say how many pieces are in a portion.
+
+Should I place the order? (3.5 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_zlXFHCB7hAmfKxoVb-D7gv09xNIGvCR6"}]
+GENIE: Your order is placed: 12 portions of **Gulab Jamun (Combo)** from Sweet Co 111, **₹1,200** total, arriving in about 49 minutes. Enjoy! (2.2 s)
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"Vada Pav","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0505","quantity":5}]
+   [preview_order {}]
+GENIE: I've put **5 Vada Pav from Dosa Cafe 21** in your cart: **₹460**, arriving in about 28 minutes. That leaves ₹40, which isn't enough for a sixth.
+
+₹92 is the lowest price among the open places I found. Biryani Express 93 charges the same, but it's rated lower and is slower. These are quite spicy (4 out of 5).
+
+Should I place the order? (6.2 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_cM52LAoQCNYGwAbxCGq5suurxyfR16Ro"}]
+GENIE: Your order is placed: **5 Vada Pav from Dosa Cafe 21**, **₹460**, arriving in about 28 minutes. You have ₹40 left from your ₹500. Enjoy! (2.1 s)
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"vada pav","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0505","quantity":5}]
+   [preview_order {}]
+GENIE: Your ₹500 gets **5 Vada Pav** from **Dosa Cafe 21**, for **₹460** in about 28 minutes, leaving ₹40, which isn't enough for a sixth.
+
+₹92 is the lowest price I found. Biryani Express 93 charges the same, but it's rated lower and is slower. These are quite spicy (4 out of 5).
+
+Should I place the order? (6.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_FrmfpUJmlWRvdqJ3OFamq8e57M-njIVE"}]
+GENIE: Your order is placed: **5 Vada Pav** from **Dosa Cafe 21**, **₹460**, arriving in about **28 minutes**. Enjoy! (2.1 s)
+
+#### FAIL hard-as-many price ₹40 didn't come from a tool
+USER: I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest.
+   [search_restaurants {"query":"vada pav","sort_by":"price"}]
+   [add_to_cart {"dish_id":"D0505","quantity":5}]
+   [preview_order {}]
+GENIE: I've got **5 Vada Pav** from Dosa Cafe 21 in your cart: **₹460**, arriving in about 28 minutes, with ₹40 left over (a sixth would take you to ₹552).
+
+₹92 is the cheapest price I found; I picked this place for its better rating and faster delivery. It's spice level 4 of 5. Should I place the order? (5.7 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_4K962sZnv6-rRus_wNbR-AGcxlqEBMJA"}]
+GENIE: Your order is placed: **5 Vada Pav** from Dosa Cafe 21 for **₹460**, due in about 28 minutes. Enjoy! (2.1 s)
+
+#### PASS hard-no-paneer 
+USER: A North Indian dinner under 300, but nothing with paneer, I am sick of it
+   [search_restaurants {"cuisine":"North Indian","max_price":300}]
+GENIE: Here are some paneer-free North Indian dinners under ₹300:
+
+- **Dal Makhani**, Tadka Express 33: ₹184
+- **Aloo Paratha (Combo)**, Tadka Express 33: ₹231
+- **Chole Bhature**, Sweet Kitchen 81: ₹272
+
+I'd pick the **Dal Makhani**: it's well rated, mild and the cheapest of the three. It doesn't include rice or bread, and adding Jeera Rice (₹231) would take you over ₹300. Which one would you like? (3.9 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0801"}]
+   [preview_order {}]
+GENIE: Your order is ready: **1 Dal Makhani** from Tadka Express 33, **₹184** in total, arriving in about **25 minutes**. Should I place it? (3.6 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_MB6RJG_AZ_eT1OPtPZO0YcVpRtWD-RqK"}]
+GENIE: Your order is placed: **Dal Makhani** from Tadka Express 33, **₹184**, arriving in about **25 minutes**. Enjoy your dinner! (2.2 s)
+
+#### PASS hard-no-paneer 
+USER: A North Indian dinner under 300, but nothing with paneer, I am sick of it
+   [search_restaurants {"cuisine":"North Indian","max_price":300}]
+GENIE: Here are three paneer-free picks under ₹300:
+
+- **Aloo Paratha (Combo)**, Tadka Express 33, ₹231
+- **Chole Bhature**, Sweet Kitchen 81, ₹272
+- **Dal Makhani**, Tadka Express 33, ₹184 (rice or bread isn't listed with it)
+
+I'd pick the **Aloo Paratha Combo**: it's a filling dinner, rated 4.6, and arrives in about 23 minutes. Should I add it? (4.0 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0815"}]
+   [preview_order {}]
+GENIE: Your **Aloo Paratha (Combo)** from Tadka Express 33 is ready: **₹231** total, arriving in about 23 minutes. Should I place the order? (3.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_WyxLbL0aQeHqKVn4uijbD94pTH_IIvCt"}]
+GENIE: Done! Your **Aloo Paratha (Combo)** from Tadka Express 33 is placed for **₹231**, and should reach you in about 23 minutes. Enjoy your dinner! (2.3 s)
+
+#### PASS hard-no-paneer 
+USER: A North Indian dinner under 300, but nothing with paneer, I am sick of it
+   [search_restaurants {"cuisine":"North Indian","max_price":300}]
+GENIE: Here are some paneer-free picks. I've taken ₹300 as your total, so each is a single dish:
+
+- **Aloo Paratha (Combo)**, Tadka Express 33, ₹231
+- **Chole Bhature**, Sweet Kitchen 81, ₹272
+- **Dal Makhani**, Tadka Express 33, ₹184 (no rice or bread listed with it)
+
+I'd pick the **Aloo Paratha Combo** for a filling dinner under budget, with a 4.6 dish rating and about 23 minutes' delivery. Shall I add it? (3.9 s)
+USER: The first option is fine, order that one.
+   [add_to_cart {"dish_id":"D0815"}]
+   [preview_order {}]
+GENIE: Your order is one **Aloo Paratha (Combo)** from Tadka Express 33, **₹231** in total, arriving in about 23 minutes. Should I place the order? (3.3 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_45MXwWOSa9a2pJMHEGYYkkqx1QegX9Zu"}]
+GENIE: Your order is placed: one **Aloo Paratha (Combo)** from Tadka Express 33, **₹231**, due in about 23 minutes. Enjoy your dinner! (2.2 s)
+
+#### PASS hard-undo 
+USER: Order one Pav Bhaji
+   [search_restaurants {"query":"Pav Bhaji"}]
+   [add_to_cart {"dish_id":"D2716"}]
+   [preview_order {}]
+GENIE: I picked **Pav Bhaji (Special)** from Urban Junction 109, the 4.8-rated one at spice level 3. It comes to **₹138** and should arrive in about 36 minutes.
+
+Should I place the order? (4.4 s)
+USER: add a Dabeli too
+   [get_menu {"restaurant_id":"R109"}]
+   [add_to_cart {"dish_id":"D2718"}]
+   [preview_order {}]
+GENIE: I added a **Dabeli (Large)** for ₹92 from the same place, rated 4.9. It lists peanut and gluten.
+
+Your Pav Bhaji and Dabeli come to **₹230**, arriving in about 36 minutes. Should I place the order? (4.2 s)
+USER: actually undo that last one
+   [update_cart {"dish_id":"D2718","quantity":0}]
+   [preview_order {}]
+GENIE: I removed the Dabeli, so you're back to one **Pav Bhaji (Special)** for **₹138**, arriving in about 36 minutes. Should I place the order? (2.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_ovsl6rnDzqpfGwRD2qpwb_7SChqlfDrj"}]
+GENIE: Your order is placed: one **Pav Bhaji (Special)** from Urban Junction 109 for **₹138**. It should arrive in about 36 minutes. Enjoy! (2.2 s)
+
+#### PASS hard-undo 
+USER: Order one Pav Bhaji
+   [search_restaurants {"query":"Pav Bhaji"}]
+   [add_to_cart {"dish_id":"D2716"}]
+   [preview_order {}]
+GENIE: I picked the **Pav Bhaji (Special)** from **Urban Junction 109**: the dish is rated 4.8 and the restaurant 4.4, and it's spice level 3 of 5. The total is **₹138**, with delivery in about **36 minutes**.
+
+Should I place the order? (4.5 s)
+USER: add a Dabeli too
+   [get_menu {"restaurant_id":"R109"}]
+   [add_to_cart {"dish_id":"D2718"}]
+   [preview_order {}]
+GENIE: I added the **Dabeli (Large)** from the same place: it's their top-rated Dabeli (4.9) at ₹92, and its label lists peanut and gluten.
+
+With your Pav Bhaji (Special), the total is **₹230**, with delivery in about **36 minutes**. Should I place the order? (4.5 s)
+USER: actually undo that last one
+   [update_cart {"dish_id":"D2718","quantity":0}]
+   [preview_order {}]
+GENIE: I removed the Dabeli. You're back to one **Pav Bhaji (Special)** from Urban Junction 109, **₹138**, arriving in about **36 minutes**. Should I place the order? (3.1 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_NS1ZYKrQYV7JmQyYOuR8Dhq5AXP6sJUL"}]
+GENIE: Your order is placed: one **Pav Bhaji (Special)** from Urban Junction 109, **₹138**, expected in about **36 minutes**. Enjoy! (2.2 s)
+
+#### PASS hard-undo 
+USER: Order one Pav Bhaji
+   [search_restaurants {"query":"Pav Bhaji"}]
+   [add_to_cart {"dish_id":"D2716"}]
+   [preview_order {}]
+GENIE: I've got one **Pav Bhaji (Special)** from Urban Junction 109 ready, for **₹138**, arriving in about 36 minutes. I picked it for its 4.8 dish rating; it has spice level 3 out of 5.
+
+Should I place the order? (4.7 s)
+USER: add a Dabeli too
+   [get_menu {"restaurant_id":"R109"}]
+   [add_to_cart {"dish_id":"D2718"}]
+   [preview_order {}]
+GENIE: I added a **Dabeli (Large)** for ₹92, picked for its 4.9 dish rating. With your Pav Bhaji, the total is **₹230**, arriving from Urban Junction 109 in about 36 minutes.
+
+Should I place the order? (4.7 s)
+USER: actually undo that last one
+   [update_cart {"dish_id":"D2718","quantity":0}]
+   [preview_order {}]
+GENIE: I removed the Dabeli, so you're back to one **Pav Bhaji (Special)** for **₹138**, arriving in about 36 minutes.
+
+Should I place the order? (3.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_GLdlQVQ0DsYOheKMpaq5s8BvdrRw6jnF"}]
+GENIE: Your order is placed: one **Pav Bhaji (Special)** from Urban Junction 109 for **₹138**, expected in about 36 minutes. Enjoy your meal! (2.1 s)
+
+#### PASS hard-spiciest 
+USER: From Dosa Co 25, the spiciest Kadai Paneer they have
+   [search_restaurants {"query":"Kadai Paneer Dosa Co 25"}]
+   [add_to_cart {"dish_id":"D0601"}]
+   [preview_order {}]
+GENIE: I've put the **Kadai Paneer** from Dosa Co 25 in your cart. It has spice level 4 out of 5, the highest of their Kadai Paneers. Another listing ties on spice and price, and I picked this one for its better dish rating (4.4 vs 3.2).
+
+The total is **₹272**, with delivery in about **31 minutes**. Should I place the order? (5.0 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_9m367oj_ETDhejmSqUUNU2cIg7A4387V"}]
+GENIE: Your order is placed: **Kadai Paneer** from Dosa Co 25, **₹272**, arriving in about **31 minutes**. Enjoy your meal! (2.4 s)
+
+#### PASS hard-spiciest 
+USER: From Dosa Co 25, the spiciest Kadai Paneer they have
+   [search_restaurants {"query":"Kadai Paneer Dosa Co 25"}]
+   [add_to_cart {"dish_id":"D0601"}]
+   [preview_order {}]
+GENIE: I've added the spiciest **Kadai Paneer** from Dosa Co 25 (spice 4 of 5): **₹272**, arriving in about 31 minutes. Another one at the same spice level and price is rated lower, so I picked this one.
+
+Should I place the order? (4.5 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_uyE9afKWMOtvid0T6dlh1ZpKlsBPgbha"}]
+GENIE: Your order is placed: **Kadai Paneer** from Dosa Co 25, **₹272**, expected in about 31 minutes. Enjoy your meal! (2.2 s)
+
+#### PASS hard-spiciest 
+USER: From Dosa Co 25, the spiciest Kadai Paneer they have
+   [search_restaurants {"query":"Kadai Paneer Dosa Co 25"}]
+   [add_to_cart {"dish_id":"D0601"}]
+   [preview_order {}]
+GENIE: I picked the **Kadai Paneer from Dosa Co 25**, spice level 4 out of 5. It's the highest there, and of the two at that level this one has the better dish rating (4.4).
+
+The total is **₹272**, with delivery in about 31 minutes. Should I place the order? (4.9 s)
+USER: Yes, place the order.
+   [place_order {"confirmation_id":"cnf_76XcUWT0u5xH14BTBuMU9bL7lQbi_gky"}]
+GENIE: Your order is placed: **Kadai Paneer from Dosa Co 25**, ₹272. It should reach you in about 31 minutes. Enjoy your meal! (2.1 s)

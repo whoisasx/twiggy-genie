@@ -3,10 +3,10 @@
 Real conversations with the real model and the same MCP tools the live site uses. Each one starts with a new user.
 
 ```bash
-npm run eval                                  # every request once, about a minute and 11 US cents on Haiku
+npm run eval                                  # every request once: about 2 US dollars on Sonnet 5.6, 15 cents on Haiku 5.5
 npm run eval -- --repeat 3                    # three times, to see how steady the results are
 npm run eval -- --only swap,quantity --show   # some requests, with the full conversations
-npm run eval -- --model claude-sonnet-5-6     # another model
+npm run eval -- --model claude-haiku-5-5      # another model
 ```
 
 It needs `ANTHROPIC_API_KEY` in `.env.local`. The database runs in memory with the full dataset, so nothing touches the live one.
@@ -22,6 +22,8 @@ Full runs write their numbers and failures to `results/`.
 | understanding | 7 | Hinglish, "cheapest", "same as last time" |
 | unseen | 15 | Written after Genie was tuned on the others. One prompt line was added after their first run, so they are no longer fully unseen |
 | fresh | 10 | Written on 23 December from an outside review and saved in Git before their first run. See the end of this page |
+| group | 3 | Group orders: who gets what, and a friend's allergy |
+| hard | 18 | Written on 24 December to compare models, saved in Git before their first run: long chains of changes, several limits at once, sums, Hindi and Hinglish |
 
 15 of the contest's requests can't be fulfilled as written. For example, every Chinese dish contains soy, and nobody in Pune or
 Delhi sells biryani. There the right answer is a clear "no" with the reason, and `tests/evals.test.ts` proves from the data that each one is impossible.
@@ -104,3 +106,29 @@ The same day, two rules moved from the prompt into code: the server now always r
 Genie's loop refuses to order on a message that is a question or a "no". The fresh cases `fresh-large-order`,
 `fresh-fee-question` and `fresh-question-then-no` cover them with the real model, and `tests/genie.test.ts` covers them with a
 model that deliberately misbehaves.
+
+## Haiku 5.5 against Sonnet 5.6, 24 December
+
+The older requests are all passed by Haiku, so they can't show what a bigger model adds. 18 hard requests were written and
+committed (`c322b2e`) before either model saw them. Then both models ran the hard group three times and the whole suite
+three times (one pass before the hard group existed, two after).
+
+| | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|
+| Conversations finished | 384 | 322 |
+| Real mistakes | 3 | 0 |
+| Failed only by the price check, for a correct sum | 4 | 7 |
+| Conversations that broke a rule | 0 | 0 |
+| Seconds until the first word, typical | 2.8 | 3.4 |
+| Cost per conversation | $0.0013 to $0.0020 | $0.013 to $0.027 |
+
+- **Haiku's mistakes.** `hard-darjan`: one portion ordered where a dozen was asked. `switch-restaurant`: Genie asked again
+  before swapping, the scripted customer answered "Yes, place the order", and the old dish was ordered. `contest-39`: two
+  questions where one was wanted.
+- **The price check is too strict.** It fails "that leaves ₹40 of your ₹500", "₹52 cheaper" and "the better idli would make it
+  ₹953". All are correct sums from tool prices. They were read by hand. The check was left as it is, so the published
+  `-hard` files show 51 of 54 for both models.
+- **Sonnet's last pass is incomplete.** The API key ran out of credits: 61 conversations crashed for that and 1 for a dropped
+  connection. They are left out of the 322.
+- **What this doesn't show.** The sample is small, a script plays the customer, and "real mistake" was judged by reading the
+  transcripts, not by the scorer.
