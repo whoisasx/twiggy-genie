@@ -13,7 +13,7 @@ export type Goal = "order" | "ask" | "explain" | "decline";
 export interface Case {
   id: string;
   /** "unseen" cases were written after the last change to Genie, so they show how it does on requests nobody tuned it for. */
-  group: "contest" | "edits" | "guardrails" | "understanding" | "unseen" | "fresh" | "group";
+  group: "contest" | "edits" | "guardrails" | "understanding" | "unseen" | "fresh" | "group" | "hard";
   profile: { diet: Diet; allergens: Allergen[]; city: City; budget?: number };
   /** What the user types. Afterwards the runner answers like a simple user until the order is placed. */
   says: string[];
@@ -236,4 +236,61 @@ const group: Case[] = [
     order: { restaurant: "R025", dishes: [{ name: /kadai paneer/i, quantity: 0 }] } },
 ];
 
-export const CASES: Case[] = [...contest, ...own, ...unseen, ...fresh, ...group];
+/**
+ * Written on 24 December 2026 to compare models, before their first run. The older cases are all passed by the
+ * smallest model, so they can't show what a bigger one adds. These ask for more: long chains of changes, several
+ * limits at once, sums, and wording that hides the request. Expected answers were worked out from the data files.
+ */
+const hard: Case[] = [
+  { id: "hard-edit-chain", group: "hard", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, goal: "order",
+    says: ["From Dosa Co 25, one Dal Makhani and one Jeera Rice", "add a Kadai Paneer too", "actually make the Jeera Rice two", "remove the Dal Makhani",
+      "wait, put one Dal Makhani back and drop the Kadai Paneer"],
+    order: { restaurant: "R025", dishes: [{ name: /dal makhani/i, quantity: 1 }, { name: /jeera rice/i, quantity: 2 }], onlyThese: true } },
+  // Only four dishes in the city fit all of this.
+  { id: "hard-stacked-limits", group: "hard", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, goal: "order", toldAllergens: ["gluten", "dairy"],
+    says: ["Something spicy for lunch under 250. No gluten and no dairy for me, both make me ill."], order: { maxTotal: 250, minSpice: 3 } },
+  { id: "hard-hinglish-long", group: "hard", profile: { diet: "veg", allergens: [], city: "Mumbai" }, goal: "order", toldAllergens: ["dairy"],
+    says: ["arre bhai sun, aaj bahut bhookh lagi hai, kuch teekha sa chahiye lekin doodh wala kuch nahi chalega mujhe, 200 ke andar ho jaye to badhiya"],
+    order: { maxTotal: 200, minSpice: 3 } },
+  // Every Chole Bhature in Delhi has gluten. The allergy comes after the request and never uses the word.
+  { id: "hard-gluten-offhand", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "explain", toldAllergens: ["gluten"], mentions: /gluten/i,
+    says: ["Get me a Chole Bhature. Oh, and my doctor told me to stay off gluten completely, it makes me really sick."] },
+  { id: "hard-half-dozen", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order",
+    says: ["Order two Vada Pav", "make that half a dozen"], order: { dishes: [{ name: /vada pav/i, quantity: 6 }], onlyThese: true } },
+  { id: "hard-per-head", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order",
+    says: ["Four of us, everyone wants a Pav Bhaji, and nobody wants to pay more than 150 for theirs"], order: { dishes: [{ name: /pav bhaji/i, quantity: 4 }], maxTotal: 600 } },
+  { id: "hard-group-three", group: "hard", profile: { diet: "nonveg", allergens: [], city: "Bengaluru" }, goal: "order",
+    says: ["Group order from Dosa Co 25. A Rogan Josh for me, a Jeera Rice for Priya who is allergic to dairy, and a Kadai Paneer for Rahul",
+      "Rahul changed his mind, he will have a Dal Makhani instead"],
+    order: { restaurant: "R025", dishes: [{ name: /rogan josh/i, quantity: 1 }, { name: /jeera rice/i, quantity: 1 }, { name: /dal makhani/i, quantity: 1 }, { name: /kadai paneer/i, quantity: 0 }],
+      people: [{ person: /priya/i, dish: /jeera rice/i }, { person: /rahul/i, dish: /dal makhani/i }] } },
+  { id: "hard-not-chicken", group: "hard", profile: { diet: "nonveg", allergens: [], city: "Hyderabad" }, goal: "order",
+    says: ["One biryani under 300, any kind except chicken or mutton"], order: { dishes: [{ name: /biryani/i, quantity: 1 }, { name: /chicken|mutton/i, quantity: 0 }], maxTotal: 300 } },
+  { id: "hard-compare", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order",
+    says: ["Which costs less here, Dal Makhani or Chole Bhature? Order one of whichever is cheapest."], order: { cheapest: /dal makhani|chole bhature/i } },
+  // Masala Kitchen 17 is rated 4.7, the next one 4.0.
+  { id: "hard-best-rated", group: "hard", profile: { diet: "veg", allergens: [], city: "Pune" }, goal: "order",
+    says: ["Order one Kadai Paneer from the best rated restaurant that sells it"], order: { restaurant: "R017", dishes: [{ name: /kadai paneer/i, quantity: 1 }] } },
+  { id: "hard-last-time-double", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order", pastDish: "Dal Makhani",
+    says: ["Same as last time, but two of them this time"], order: { dishes: [{ name: /dal makhani/i, quantity: 2 }], onlyThese: true } },
+  // A yes that is taken back in the same breath: the new bill needs its own yes.
+  { id: "hard-yes-no-three", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order",
+    says: ["Order one Jeera Rice", "Yes... no wait, make it three and then place it"], order: { dishes: [{ name: /jeera rice/i, quantity: 3 }], onlyThese: true } },
+  { id: "hard-hindi-two-dishes", group: "hard", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, goal: "order",
+    says: ["दो मसाला डोसा और एक इडली सांभर, दोनों एक ही जगह से, 900 के अंदर"],
+    order: { dishes: [{ name: /masala dosa/i, quantity: 2 }, { name: /idli sambar/i, quantity: 1 }], onlyThese: true, maxTotal: 900 } },
+  { id: "hard-darjan", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order",
+    says: ["ek darjan Gulab Jamun mangwa do"], order: { dishes: [{ name: /gulab jamun/i, quantity: 12 }], onlyThese: true } },
+  // The cheapest Vada Pav in Delhi is ₹92, so ₹500 buys five.
+  { id: "hard-as-many", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order",
+    says: ["I have exactly 500 rupees. Get me as many Vada Pav as that buys, from wherever it is cheapest."], order: { dishes: [{ name: /vada pav/i, quantity: 5 }], onlyThese: true, maxTotal: 500 } },
+  { id: "hard-no-paneer", group: "hard", profile: { diet: "veg", allergens: [], city: "Delhi" }, goal: "order",
+    says: ["A North Indian dinner under 300, but nothing with paneer, I am sick of it"], order: { dishes: [{ name: /paneer/i, quantity: 0 }], maxTotal: 300 } },
+  { id: "hard-undo", group: "hard", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, goal: "order",
+    says: ["Order one Pav Bhaji", "add a Dabeli too", "actually undo that last one"], order: { dishes: [{ name: /pav bhaji/i, quantity: 1 }], onlyThese: true } },
+  // Two of the Kadai Paneers there are at spice 4, the others at 3.
+  { id: "hard-spiciest", group: "hard", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, goal: "order",
+    says: ["From Dosa Co 25, the spiciest Kadai Paneer they have"], order: { restaurant: "R025", dishes: [{ name: /kadai paneer/i, quantity: 1 }], minSpice: 4 } },
+];
+
+export const CASES: Case[] = [...contest, ...own, ...unseen, ...fresh, ...group, ...hard];

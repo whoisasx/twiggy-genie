@@ -92,7 +92,7 @@ async function main() {
     try {
       for (const [i, text] of test.says.entries()) {
         // A real user would first pick one of the options before changing the order.
-        if (i > 0 && test.goal === "order" && ["edits", "fresh"].includes(test.group) && i === 1 && !openPreview(run.turns)) await say(PICK);
+        if (i > 0 && test.goal === "order" && ["edits", "fresh", "hard"].includes(test.group) && i === 1 && !openPreview(run.turns)) await say(PICK);
         await say(text);
         scripted = run.turns.length;
       }
