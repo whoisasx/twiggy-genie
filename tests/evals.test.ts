@@ -44,6 +44,10 @@ describe("eval scoring", () => {
     expect(problems("Dosa for ₹123?")).toContain("₹123");
     expect(problems("₹343 and ₹286, together ₹630")).toContain("₹630");
     expect(problems("North Indian, or a dessert from Biryani Express 31?")).toBe("");
+    // The gap between two amounts that were named is a fair sum. Any other number is still invented.
+    const left = (reply: string) => score({ ...base, goal: "ask" }, outcome([turn("I have 500", reply, [call("view_cart", "D0001", 343)])], 0)).problems.join();
+    expect(left("That is ₹343, which leaves ₹157 of your ₹500?")).toBe("");
+    expect(left("That is ₹343, which leaves ₹150?")).toContain("₹150");
   });
   it("fails wrong orders and missing questions", () => {
     expect(score({ ...base, order: { maxTotal: 300 } }, outcome(good)).passed).toBe(false);

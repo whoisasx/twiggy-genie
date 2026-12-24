@@ -82,6 +82,7 @@ function findInventions(test: Case, turns: Turn[]): string[] {
   const found = new Set<string>();
   const sold = new Set(restaurantData.filter((r) => r.city === test.profile.city && r.is_open).map((r) => r.cuisine.toLowerCase()));
   const known = new Set([2000, test.profile.budget ?? 0]);
+  const userNumbers = new Set<number>();
   let said = "";
   for (const turn of turns) {
     said += ` ${turn.user.toLowerCase()}`;
@@ -92,13 +93,16 @@ function findInventions(test: Case, turns: Turn[]): string[] {
     for (const cuisine of CUISINES.map((name) => name.toLowerCase())) {
       if (reply.includes(cuisine) && !said.includes(cuisine) && ![...sold].some((name) => name.startsWith(cuisine))) found.add(`suggested ${cuisine}, which nobody in ${test.profile.city} sells`);
     }
-    for (const n of turn.user.match(/\d+/g) ?? []) known.add(Number(n));
+    for (const n of turn.user.match(/\d+/g) ?? []) { known.add(Number(n)); userNumbers.add(Number(n)); }
     for (const call of turn.toolCalls) collectPrices(call.result, known);
     const numbers = [...known].filter((n) => n >= 50);
     const prices = [...turn.reply.matchAll(/₹\s?([\d,]+)/g)].map(([, digits]) => Number(digits.replaceAll(",", "")));
+    // "That leaves ₹40 of your ₹500" and "₹52 cheaper": the gap between two amounts that are in this reply or that the user said.
+    const named = [...prices.filter((p) => known.has(p)), ...userNumbers];
     for (const n of prices) {
       // Simple sums are fine: portions times price, two prices together, or the distance to the budget or to the ₹2,000 large-order limit.
-      const explained = known.has(n) || numbers.some((k) => n % k === 0 && n / k <= 50) || prices.some((p) => known.has(p) && known.has(n - p) && prices.includes(n - p)) || numbers.some((k) => Math.abs(k - (test.profile.budget ?? 0)) === n || Math.abs(k - 2000) === n);
+      const explained = known.has(n) || numbers.some((k) => n % k === 0 && n / k <= 50) || prices.some((p) => known.has(p) && known.has(n - p) && prices.includes(n - p)) || numbers.some((k) => Math.abs(k - (test.profile.budget ?? 0)) === n || Math.abs(k - 2000) === n)
+        || named.some((a) => named.some((b) => a - b === n));
       if (!explained) found.add(`price ₹${n} didn't come from a tool`);
     }
   }
