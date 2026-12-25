@@ -174,6 +174,9 @@ erDiagram
 - **Order items copy the name and price**, so an old order stays correct when a menu changes.
 - **Order status isn't stored.** It is worked out from the time the order was placed.
 - **Prices are whole rupees**, so there are no rounding errors.
+- **The database holds the rules too**, not only the app: known cities and allergens, an email always with a password and unique
+  whatever its capitals, one assistant token per user, order amounts above zero, and an order can only use a confirmation that
+  belongs to the same user.
 - **Dataset ids are kept** (`R001`, `D0001`), because the contest's tests use them.
 
 ## Trade-offs

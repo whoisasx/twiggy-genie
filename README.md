@@ -133,7 +133,7 @@ npx @modelcontextprotocol/inspector --cli https://bolotwiggy.vercel.app/mcp \
 | M3 | MCP server with typed tools, a token per user and enforced confirmation | Done: 11 tools (the 8 required, plus `update_cart`, `list_orders` and `add_allergies`). Checked on the live site with MCP Inspector and the official TypeScript client |
 | M4 | Genie chat: edits, one clarifying question, preview, then "yes" | Done |
 | M5 | Guardrails in code | Done. The second question above ₹2,000 or the budget is forced by the server, not left to the assistant |
-| M6 | Evals | Done, 98 requests (95 in the published three-pass run, plus 3 group-order requests added later) |
+| M6 | Evals | Done: 116 requests, each run three times with the real model (348 conversations) |
 | G1 | Streamed replies with visible steps | Done |
 | G2 | Remembers past orders | Done: Genie sees your last 5 orders, "same as last time" works, and past orders have an "Order again" button |
 | G3 | Live order tracking in the chat | Done, with server-sent events |
@@ -141,7 +141,7 @@ npx @modelcontextprotocol/inspector --cli https://bolotwiggy.vercel.app/mcp \
 | Bonus | Voice | Speaking your order works in Chrome and Edge. **Talk** in the message box starts a spoken conversation: you speak, it sends when you stop, Genie answers aloud while the reply is still being written, then listens again. Tap the bars to cut in. Replies in talk mode are written for the ear (short, warm, no lists). It uses the browser's own voices and picks the most natural one it finds, so it sounds best in Edge and differs by device. Ordering still needs your yes |
 | Bonus | Suggestions by time of day | Done: the greeting, the starter ideas and Genie's own suggestions fit the hour |
 | Bonus | Group orders | Done, as one person ordering for several: `add_to_cart` takes `for_person`, each person's stated diet and allergies are checked by the server, and the cart, bill and order show what each person owes. Friends can't join from their own phones |
-| Bonus | Weather | Not built |
+| Bonus | Weather | Done: when it rains, is hot or is chilly in your city, the first screen says so and puts a fitting idea first, and Genie lets it nudge its suggestions. It never changes what you asked for, your diet, allergies or budget. The weather comes from Open-Meteo, a free service: only the city centre is sent, nothing about the user, and if it doesn't answer in 1.5 seconds everything carries on without it |
 
 **Known limits**
 
@@ -152,7 +152,10 @@ npx @modelcontextprotocol/inspector --cli https://bolotwiggy.vercel.app/mcp \
 - Payments and riders are simulated. By default, one delivery minute passes every 10 seconds.
 - A restaurant counts as open when the dataset's `is_open` flag says so. The printed opening hours are shown but not enforced:
   the flag is the dataset's live status, and enforcing the clock would make the same request pass at noon and fail at night.
-- The server speaks MCP up to version 2025-11-25. Clients that only speak the newer 2026-07-28 version can't connect yet.
+- The server speaks MCP up to version 2025-11-25, the newest the official library supports. A client that asks for the newer
+  2026-07-28 is offered 2025-11-25, and can connect only if it also speaks that.
+- Genie reads Hinglish price and time limits such as "300 ke andar" and "30 minute mein". Limits written in Hindi script are left
+  to the model, which usually reads them right.
 
 ## Eval results
 
@@ -242,7 +245,7 @@ npm run dev                  # http://localhost:3000
 ### Checks
 
 ```bash
-npm test                              # 383 tests, no database or API key needed
+npm test                              # 403 tests, no database or API key needed
 npm run lint
 npm run typecheck
 ```
