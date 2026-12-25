@@ -171,7 +171,7 @@ export function looksLikeNotYes(text: string): boolean {
   const ending = said.replace(/[?.!\s]+$/, "").split(/[,.;!?\n]+|\bbut\b/).at(-1)!.trim();
   const goAhead = /^(?:(?:yes|haan|ok|okay|just|please|so|now|then|bas|can you|could you)\s+)*(?:(?:place|confirm|order) (?:it|this|the order|my order)|go ahead(?: and (?:place|confirm|order) (?:it|the order))?|(?:order|place|confirm) kar do)(?:\s+(?:now|please|then|as it is|bhai|yaar))*$/;
   if (goAhead.test(ending)) return false;
-  return said.endsWith("?") || /^(no|nope|nah|nahi|nahin|abhi nahi|mat|rehne do|cancel|stop|wait|ruko|don'?t|do not)(?![a-z])/.test(said) || /^(नहीं|नही|मत|रुको|रुक)/.test(said);
+  return said.endsWith("?") || /^(?:(?:arre|are|hmm+|um+|oh|bhai|yaar|thoda|zara|ek (?:minute|min|second|sec))[\s,]+)*(no|nope|nah|nahi|nahin|abhi nahi|mat|rehne do|rehne de|chhodo|chodo|cancel|stop|wait|ruko|ruk|don'?t|do not)(?![a-z])/.test(said) || /^(नहीं|नही|मत|रुको|रुक)/.test(said);
 }
 
 /** The longest one model call may take, start to finish. */

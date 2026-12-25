@@ -98,18 +98,21 @@ describe("Hinglish in code", () => {
     expect(readQuery("sasta teekha biryani jaldi").hints).toMatchObject({ min_spice: 3 });
     expect(readQuery("sasta teekha biryani jaldi").words).toEqual(["biryani"]);
   });
-  it.fails("DEFECT: a price limit said in Hinglish is dropped without a word", () => {
+  it("a price limit said in Hinglish is kept", () => {
     expect(readQuery("biryani 300 ke andar").hints.max_price).toBe(300);
+    expect(readQuery("250 tak kuch teekha").hints).toMatchObject({ max_price: 250, min_spice: 3 });
+    expect(readQuery("dosa 30 minute mein").hints).toEqual({ max_eta_minutes: 30 });
+    expect(readQuery("bhai ek plate masala dosa mangwa do na").words).toEqual(["masala", "dosa"]);
   });
-  it.fails("DEFECT: filler words in Hinglish make a search find nothing", async () => {
+  it("filler words in Hinglish don't empty a search", async () => {
     const found = await searchRestaurants(t.db, await newUser(), { query: "ek plate masala dosa chahiye" });
     expect(found.total_restaurants).toBeGreaterThan(0);
   });
   it("a no at the start stops an order", () => {
     for (const no of ["nahi", "Nahi yaar", "mat karo", "ruko", "no", "cancel kar do"]) expect(looksLikeNotYes(no)).toBe(true);
   });
-  it.fails("DEFECT: these no's are left to the model alone", () => {
-    for (const no of ["abhi nahi", "rehne do", "thoda ruko", "नहीं", "रुको"]) expect(looksLikeNotYes(no), no).toBe(true);
+  it("softer no's are caught too", () => {
+    for (const no of ["abhi nahi", "rehne do", "thoda ruko", "arre ruko", "ek minute, ruko", "chhodo", "नहीं", "रुको"]) expect(looksLikeNotYes(no), no).toBe(true);
   });
   it("these are a yes, and the code lets the model decide", () => {
     for (const yes of ["No changes, place it", "no problem, go ahead", "Nahi, bas itna hi, order kar do"]) expect(looksLikeNotYes(yes), yes).toBe(false);

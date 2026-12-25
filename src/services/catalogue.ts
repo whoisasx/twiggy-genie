@@ -36,6 +36,10 @@ const FILLER = new Set([
   "give", "have", "like", "something", "anything", "good", "nice", "best", "tasty", "great", "light", "heavy", "meal", "lunch", "dinner",
   "breakfast", "snack", "snacks", "tonight", "today", "now", "near", "nearby", "delivery", "deliver", "delivered", "arrive", "arrives",
   "only", "from", "at", "am", "people", "person", "office", "team", "us", "we", "feeling", "hungry", "allergic", "allergy", "free", "without", "one", "two", "plate", "plates", "portion", "portions", "rupee", "rupees", "rs", "inr", "minute", "minutes", "min", "mins", "no",
+  // Hinglish: "bhai ek plate masala dosa mangwa do na" is about a masala dosa.
+  "ek", "do", "teen", "char", "chaar", "paanch", "chahiye", "chahie", "mujhe", "mujhko", "mere", "hume", "hamein", "liye", "ke", "ka", "ki", "ko", "se", "hai", "hain", "ho", "kar", "karo",
+  "kardo", "de", "dedo", "dena", "bhej", "bhejo", "mangwa", "mangwao", "mangao", "mangwana", "lao", "kuch", "koi", "accha", "acha", "achha", "badhiya", "wala", "wali", "wale", "sa", "si",
+  "bhai", "yaar", "bhaiya", "zara", "aaj", "abhi", "andar", "tak", "kam", "mein", "aur", "bhi", "na", "khana", "khaana", "khane", "sabse", "bahut", "thoda", "bhookh", "bhook", "lagi", "halka",
 ]);
 
 type Hints = Partial<Pick<z.infer<typeof searchInput>, "max_price" | "max_eta_minutes" | "min_spice" | "max_spice" | "min_rating" | "veg_only" | "sort_by">>
@@ -63,14 +67,17 @@ export function readQuery(query: string): { words: string[]; hints: Hints } {
   take(/\b(?:non|not)[\s-]*veg(?:etarian)?\b/g, () => { hints.non_veg_only = true; });
   take(/\b(?:rated|rating)?\s*(?:above|over|at least)?\s*\b([1-4](?:\.\d)?)\s*(?:\+\s*(?:stars?|rated|rating)?|stars?\b|rating\b)/g, (match) => { hints.min_rating = Number(match[1]); });
   take(/\b(?:rated|rating)\s+(?:above|over|at least)\s+([1-4](?:\.\d)?)\b/g, (match) => { hints.min_rating = Number(match[1]); });
+  // Hinglish puts the limit after the number: "300 ke andar", "250 tak", "30 minute mein".
+  take(/\b(\d{1,3})[\s-]*(?:min|mins|minute|minutes)\s*(?:ke\s+andar|ke\s+bheetar|mein|me|tak)\b/g, (match) => { hints.max_eta_minutes = Number(match[1]); });
+  take(/\b(\d{2,6})\s*(?:rs|inr|rupees|rupaye|rupay)?\s*(?:ke\s+(?:andar|bheetar|neeche|niche)|se\s+kam|tak)\b/g, (match) => { hints.max_price = Number(match[1]); });
   take(/\b(\d{2,6})\s*(?:rs|inr|rupees)?\s*(?:max|maximum|or less)\b/g, (match) => { hints.max_price = Number(match[1]); });
   take(/\b(?:under|below|within|upto|up to|less than|max|maximum|at most)\s+(?:rs\.?\s*|inr\s*)?(\d{2,6})\s*(min|mins|minutes)?\b/g, (match) => {
     if (match[2]) hints.max_eta_minutes = Number(match[1]);
     else hints.max_price = Number(match[1]);
   });
   take(/\b(?:in|within)?\s*(\d{1,3})[\s-]*(?:min|mins|minutes)\b/g, (match) => { hints.max_eta_minutes = Number(match[1]); });
-  take(/\b(?:not|non|less|no|low)[\s-]+(?:too\s+)?(?:spicy|spice|teekha|hot)\b|\bmild\b/g, () => { hints.max_spice = 1; });
-  take(/\b(?:very\s+|extra\s+)?(?:spicy|teekha|tikha)\b/g, () => { hints.min_spice = 3; });
+  take(/\b(?:not|non|less|no|low|kam)[\s-]+(?:too\s+)?(?:spicy|spice|teekha|tikha|hot)\b|\bmild\b/g, () => { hints.max_spice = 1; });
+  take(/\b(?:very\s+|extra\s+|bahut\s+)?(?:spicy|teekha|tikha|chatpata|masaledar)\b/g, () => { hints.min_spice = 3; });
   take(/\b(?:pure\s+)?(?:veg|vegetarian)\b/g, () => { hints.veg_only = true; });
   take(/\bjain\b/g, () => { hints.jain_only = true; });
   take(/\b(?:cheap|cheapest|budget|affordable|sasta|inexpensive)\b/g, () => { hints.sort_by = "price"; });
