@@ -49,5 +49,26 @@ export function createMcpServer(db: Database, user: User, options: { log?: boole
       }
     });
   }
+  sameShapeForBadArguments(server);
   return server;
+}
+
+type CallHandler = (request: unknown, extra: unknown) => Promise<CallToolResult>;
+
+/**
+ * The library checks arguments against the schema before our code runs, and reports a miss as plain
+ * text. Every other refusal is {"error":{"code","message"}}, so that text is put in the same shape.
+ * This reaches into the library's handler table. If a new version moves it, the plain text is returned as before.
+ */
+function sameShapeForBadArguments(server: McpServer): void {
+  const handlers = (server.server as unknown as { _requestHandlers?: Map<string, CallHandler> })._requestHandlers;
+  const original = handlers?.get("tools/call");
+  if (!handlers || !original) return;
+  handlers.set("tools/call", async (request, extra) => {
+    const result = await original(request, extra);
+    const first = result.content?.[0];
+    const text = first?.type === "text" ? first.text : "";
+    if (!result.isError || text.trimStart().startsWith("{")) return result;
+    return failure("INVALID_INPUT", text.replace(/^MCP error -?\d+:\s*/, "").replace(/^Input validation error:\s*/, ""));
+  });
 }

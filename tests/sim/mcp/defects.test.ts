@@ -61,8 +61,8 @@ describe("confirmation after an edit", () => {
 });
 
 describe("errors and transport", () => {
-  // The MCP library checks arguments before our code runs, and answers in its own shape.
-  it.fails("KNOWN LIMIT: bad arguments use the same {error:{code}} shape as every other refusal", async () => {
+  // The MCP library checks arguments before our code runs. Its plain-text answer is put in our shape.
+  it("bad arguments use the same {error:{code}} shape as every other refusal", async () => {
     const u = await user();
     for (const r of [await u.call("place_order", {}), await u.call("add_to_cart", { dish_id: "D0001", quantity: 0 })]) {
       expect(r.failed).toBe(true);
@@ -72,6 +72,14 @@ describe("errors and transport", () => {
   it.each(["application/json", "*/*"])("a plain script sending Accept: %s gets an answer", async (accept) => {
     const token = await getToken({ diet: "veg", allergens: [], city: "Pune" });
     expect((await rpc(token, { jsonrpc: "2.0", id: 1, method: "tools/list" }, { accept })).status).toBe(200);
+  });
+  // The library speaks up to 2025-11-25. A newer client must be offered that version, not turned away.
+  it("a client asking for a newer protocol version is offered the newest one we speak", async () => {
+    const token = await getToken({ diet: "veg", allergens: [], city: "Pune" });
+    const response = await rpc(token, { jsonrpc: "2.0", id: 1, method: "initialize",
+      params: { protocolVersion: "2026-07-28", capabilities: {}, clientInfo: { name: "newer", version: "1" } } });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('"protocolVersion":"2025-11-25"');
   });
   it("cancelling twice is harmless, as idempotentHint: true promises", async () => {
     const u = await user();
