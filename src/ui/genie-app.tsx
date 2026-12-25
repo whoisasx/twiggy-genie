@@ -66,19 +66,21 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
   const saveOrder = (order: OrderView) => setOrders((all) => [order, ...all.filter((o) => o.order_id !== order.order_id)]
     .sort((a, b) => b.placed_at.localeCompare(a.placed_at)));
   const current = orders.find(isActive);
-  const trackedId = current?.order_id;
 
-  // The server pushes every status change, so tracking needs no refresh.
+  // The server pushes every status change, so tracking needs no refresh. Every order under way is followed, not only the newest.
+  const underWay = orders.filter(isActive).map((order) => order.order_id).sort().join(",");
   useEffect(() => {
-    if (!trackedId) return;
-    const source = new EventSource(`/api/orders/${trackedId}/events`);
-    source.onmessage = (event) => {
-      const order = JSON.parse(event.data) as OrderView;
-      saveOrder(order);
-      if (!isActive(order)) source.close();
-    };
-    return () => source.close();
-  }, [trackedId]);
+    const sources = underWay.split(",").filter(Boolean).map((id) => {
+      const source = new EventSource(`/api/orders/${id}/events`);
+      source.onmessage = (event) => {
+        const order = JSON.parse(event.data) as OrderView;
+        saveOrder(order);
+        if (!isActive(order)) source.close();
+      };
+      return source;
+    });
+    return () => sources.forEach((source) => source.close());
+  }, [underWay]);
 
   useEffect(() => { if (following.current) end.current?.scrollIntoView({ block: "end" }); }, [items, cart]);
   // A chat opened again starts at its newest message, also after the fonts have loaded and moved the lines.

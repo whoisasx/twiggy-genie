@@ -264,7 +264,7 @@ const VOICE_PROBLEMS: Record<string, string> = {
 
 /** Speak instead of typing. The words land in the box, so the user still reads and sends them. */
 function useVoice(draft: string, onWords: (text: string) => void) {
-  // Asked this way so the server, which has no microphone, renders no button and the page still matches.
+  // Asked this way so the server, which has no microphone, and the browser draw the same page at first.
   const supported = useSyncExternalStore(() => () => {}, () => "webkitSpeechRecognition" in window || "SpeechRecognition" in window, () => false);
   const [listening, setListening] = useState(false);
   const listener = useRef<Listener | null>(null);
@@ -305,6 +305,8 @@ function useVoice(draft: string, onWords: (text: string) => void) {
     setListening(false);
   };
   const toggle = () => {
+    // Firefox and some phones have no speech recognition. Say so, instead of a mic that isn't there.
+    if (!supported) return setProblem("Speaking works in Chrome and Edge. Here you can type.");
     if (listening) return stop();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel(); // Genie stops talking, or the mic would hear it.
     setProblem("");
@@ -326,7 +328,8 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
 }) {
   const voice = useVoice(draft, setDraft);
   const submit = (event: FormEvent) => { event.preventDefault(); voice.cancel(); onSend(draft); };
-  const canFill = fill && !draft && !voice.listening;
+  // Tab never writes a yes: one more key would then place an order nobody read.
+  const canFill = fill && !draft && !voice.listening && !/^(yes|haan)\b/i.test(placeholder);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Tab" && !event.shiftKey && canFill) {
       event.preventDefault();
@@ -370,7 +373,7 @@ export function Composer({ draft, setDraft, busy, onSend, placeholder, fill = fa
             {!trouble && canFill && <span className="hidden sm:inline"><kbd className="mr-1.5 rounded-[5px] border border-line bg-soft px-1.5 py-px font-sans text-[0.6875rem] font-semibold text-ink">Tab</kbd>to use this</span>}
           </p>
         )}
-        {voice.supported && (
+        {(
           <button type="button" onClick={voice.toggle} aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Speak your order"}
             title={voice.listening ? "Stop listening" : "Speak your order"} className={`${round} ${voice.listening ? "bg-danger text-card" : "text-muted hover:bg-soft hover:text-ink"}`}>
             {voice.listening

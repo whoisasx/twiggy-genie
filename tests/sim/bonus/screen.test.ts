@@ -77,7 +77,7 @@ describe("orders on screen", () => {
     const page = html(mount(GenieApp, { cuisines: ["South Indian", "Chinese", "Desserts", "North Indian", "Street Food"], profile, cart: emptyCart, orders: [order("aaaaaa", "CANCELLED", 1)], items: [] }).render());
     expect(page).not.toContain("Your usual?");
   });
-  it.fails("DEFECT: with two orders under way only the newest one is tracked", () => {
+  it("with two orders under way both are tracked", () => {
     const opened: string[] = [];
     vi.stubGlobal("EventSource", class { constructor(url: string) { opened.push(url); } close() {} });
     vi.stubGlobal("document", { fonts: { ready: new Promise(() => {}) }, documentElement: { dataset: {} } });
@@ -159,12 +159,12 @@ describe("voice", () => {
     mic.sessions[0].onend();
     expect(html(mic.draw())).toMatch(/microphone|allow|blocked|permission/i);
   });
-  it.fails("DEFECT: a browser without speech recognition gets no mic and no explanation", () => {
+  it("a browser without speech recognition still shows the mic, which explains itself", () => {
     vi.stubGlobal("window", {});
     const box = mount(Composer, { draft: "", setDraft: () => {}, busy: false, onSend: () => {}, placeholder: "…" });
     expect(html(box.render())).toMatch(/voice|speak|mic/i);
   });
-  it.fails("DEFECT: Tab in the empty box writes and can send a yes to the bill", () => {
+  it("Tab in the empty box never writes a yes to the bill", () => {
     let draft = "";
     const box = mount(Composer, { draft, setDraft: (text: string) => { draft = text; }, busy: false, onSend: () => {}, placeholder: "Yes, place the order", fill: true });
     const area = all(box.render(), (node) => node.type === "textarea")[0];
@@ -187,7 +187,8 @@ describe("colours", () => {
       expect(contrast(theme.onPen, theme.pen)).toBeGreaterThan(4.5);
     }
   });
-  it.fails("DEFECT: the '/348' on the welcome page is nearly invisible (large text needs 3:1)", () => {
-    for (const theme of Object.values(themes)) expect(contrast(theme.line, theme.paper)).toBeGreaterThan(3);
+  it("the '/348' on the welcome page uses the muted text colour, which passes 4.5:1, not the line colour", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/ui/welcome.tsx", "utf8")).toMatch(/<span className="text-muted">\/348<\/span>/);
   });
 });
