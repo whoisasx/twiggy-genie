@@ -159,30 +159,31 @@ npx @modelcontextprotocol/inspector --cli https://bolotwiggy.vercel.app/mcp \
 
 ## Eval results
 
-Real conversations with the real model (Claude Sonnet 5.6, the one the live site runs) and the real tools, run on 24 December 2026:
+Real conversations with the real model (Claude Sonnet 5.6, the one the live site runs) and the real tools, run on 25 December 2026:
 
 | | |
 |---|---|
-| Task success | 344 of 348 conversations (116 requests, 3 times each) |
-| Requests that passed all three times | 113 of 116 |
+| Task success | 348 of 348 conversations (116 requests, 3 times each) |
+| Requests that passed all three times | 116 of 116 |
 | Conversations that broke a rule | 0 |
-| Tool calls per conversation | 3.9 |
-| Time per reply: typical / slowest 5% | 3.3 s / 6.3 s |
+| Tool calls per conversation | 3.8 |
+| Time per reply: typical / slowest 5% | 3.6 s / 6.7 s |
 | Cost per conversation | $0.019 |
 
 **Read this number with care.**
 
-- Genie was improved using most of the first 85 requests, and a script plays the customer. That tuning was done on Haiku 5.5;
-  nothing in the prompt was changed for Sonnet.
+- Genie was improved using most of the first 85 requests, and a script plays the customer. That tuning was done on Haiku 5.5.
+  For Sonnet the prompt got one more line, described below.
 - The 116 requests are 89 different wordings. The contest's 40 sample requests repeat 13 texts with different cities and profiles.
 - 31 requests were saved in Git before their first run: the 10 "fresh" ones, the 3 group orders and the 18 "hard" ones.
-- The landing page says 348 of 348 because it counts orders and refusals: all 348 were right. This table counts 344
-  because it also fails a conversation for a price the check can't trace.
-- All four misses are the price check, not the order. Genie quoted a sum the check can't follow: two dishes added up before the
-  bill existed (₹613), "₹46 more" for a better-rated dish, and twice "the better idli would make it ₹953". The orders
-  themselves were right. The misses are kept, not fixed.
-- The price check was loosened once, before this run: it now accepts the gap between two amounts that are in the reply or that
+- **A perfect score here is not a promise.** The run before this one, on 24 December, scored 344 of 348: all four misses were
+  the price check, for a sum Genie did in its head (two dishes added up before the bill existed, "₹46 more", and twice "the
+  better idli would make it ₹953"). The orders were right. After seeing those four, one line was added to the prompt: quote
+  only amounts a tool returned and leave sums to the bill. So this run was scored on requests the fix had already seen, which
+  makes 348 of 348 easier than it would be on new requests. With three runs per request, a rare slip can also simply not show.
+- The price check was loosened once, on 24 December: it accepts the gap between two amounts that are in the reply or that
   the user said, such as "that leaves ₹40 of your ₹500". Before that, it failed those correct sums.
+- Between the two runs the search also learned Hinglish limits ("300 ke andar") and more ways of saying no stop an order.
 - The older Haiku 5.5 run (282 of 285, on 95 requests) is still in [evals/results](evals/results), next to this one. The two
   totals can't be compared directly: the requests and the scoring both changed in between.
 - Every conversation of this run, passed or failed, is in [evals/results](evals/results). A run without `--publish` writes to

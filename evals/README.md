@@ -133,7 +133,7 @@ three times (one pass before the hard group existed, two after).
 - **What this doesn't show.** The sample is small, a script plays the customer, and "real mistake" was judged by reading the
   transcripts, not by the scorer.
 
-## The published Sonnet 5.6 run, 24 December
+## The Sonnet 5.6 run of 24 December
 
 After the comparison, the price check was changed once (commit `8a2116f`): it accepts the gap between two amounts that are in
 the reply or that the user said. Nothing else was changed, and the prompt is the one tuned on Haiku.
@@ -144,4 +144,15 @@ the reply or that the user said. Nothing else was changed, and the prompt is the
 - `unclear-two`: "a higher-rated Special Pav Bhaji for ₹46 more", where only one of the two prices was written out.
 - `hard-hindi-two-dishes`, twice: "the better-rated idli would make it ₹953, above your 900".
 
-They are kept as failures. Making the check follow every sum would let invented prices through.
+The check was left as it is. Making it follow every sum would let invented prices through.
+
+## The published Sonnet 5.6 run, 25 December
+
+The four misses above were all sums Genie did itself. One line was added to the prompt (commit `844450c`): every rupee amount
+must be one a tool returned or the user said, and a combined total comes from the bill. The same day the search learned Hinglish
+price and time limits, and softer ways of saying no began to stop an order.
+
+**Full run at commit `569af78`:** 348 of 348 (116 requests, 3 times each), no rule broken, no misses, $6.63.
+
+This is the run in `results/`. Read it knowing that the prompt line was written after seeing the four misses, so those requests
+are no longer unseen. The 24 December files were replaced by this run; they are in the Git history at commit `92bebcc`.
