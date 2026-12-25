@@ -5,6 +5,7 @@ import type { Allergen } from "../domain/types";
 import { applyEvent, type ChatItem, type FoundDish, type GenieEvent, type Preview } from "../genie/events";
 import type { CartView } from "../services/cart";
 import type { OrderView } from "../services/orders";
+import type { Weather } from "../services/weather";
 import { api, sendMessage } from "./api";
 import { CartPanel } from "./cart-panel";
 import { Bill, Composer, FoundList, Steps } from "./chat-parts";
@@ -44,7 +45,7 @@ const isActive = (order: OrderView) => order.status !== "DELIVERED" && order.sta
 const sameItems = (preview: Preview, cart: CartView) =>
   JSON.stringify(preview.items.map((i) => [i.dish_id, i.quantity])) === JSON.stringify(cart.items.map((i) => [i.dish_id, i.quantity]));
 
-export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders: OrderView[]; items: ChatItem[]; cuisines: string[] }) {
+export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders: OrderView[]; items: ChatItem[]; cuisines: string[]; weather?: Weather | null }) {
   const [profile, setProfile] = useState(initial.profile);
   const [cart, setCart] = useState(initial.cart);
   const [orders, setOrders] = useState(initial.orders);
@@ -58,7 +59,10 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
   const [spoken, setSpoken] = useState("");
   // The server doesn't know the visitor's clock, so it renders no greeting and the browser fills it in.
   const hour = useSyncExternalStore(() => () => {}, () => new Date().getHours(), () => -1);
-  const moment = hour < 0 ? null : forHour(hour);
+  const byHour = hour < 0 ? null : forHour(hour);
+  // Rain, heat or cold puts one fitting idea first. The list stays four long.
+  const weatherIdea = initial.weather?.idea;
+  const moment = byHour && weatherIdea ? { ...byHour, ideas: [weatherIdea, ...byHour.ideas.slice(0, 3)] } : byHour;
   const end = useRef<HTMLDivElement>(null);
   /** False while the user has scrolled up to read, so a streaming reply doesn't pull them back down. */
   const following = useRef(true);
@@ -285,6 +289,7 @@ export function GenieApp(initial: { profile: ProfileForm; cart: CartView; orders
             {fresh && (
               <div className="pb-2">
                 <h2 className="sign min-h-[2em] text-6xl text-balance sm:text-7xl">{moment?.greeting ?? ""}</h2>
+                {initial.weather && <p className="mt-3 text-sm text-muted">{initial.weather.label} in {profile.city} right now</p>}
                 <button type="button" onClick={() => setOpen("profile")} className="mt-4 text-left text-muted sm:hidden">
                   Delivering to <span className="font-semibold text-ink underline decoration-dotted underline-offset-4">{profile.address}, {profile.city}</span>
                 </button>

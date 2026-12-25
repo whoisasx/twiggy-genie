@@ -9,6 +9,7 @@ import { viewCart } from "@/services/cart";
 import { cuisinesFor } from "@/services/catalogue";
 import { openChat } from "@/services/chat";
 import { listOrders } from "@/services/orders";
+import { getWeather } from "@/services/weather";
 import { GenieApp } from "@/ui/genie-app";
 import { Loading } from "@/ui/loading";
 import { Welcome } from "@/ui/welcome";
@@ -28,6 +29,6 @@ async function Home() {
   const db = getDb();
   const user = await userFromToken(db, token, new Date(), "session");
   if (!user) return <Welcome />;
-  const [cart, orders, messages, cuisines] = await Promise.all([viewCart(db, user.id), listOrders(db, user.id), openChat(db, user.id), cuisinesFor(db, user)]);
-  return <GenieApp profile={publicProfile(user)} cart={cart} orders={orders} items={toChatItems(messages)} cuisines={cuisines} />;
+  const [cart, orders, messages, cuisines, weather] = await Promise.all([viewCart(db, user.id), listOrders(db, user.id), openChat(db, user.id), cuisinesFor(db, user), getWeather(user.city)]);
+  return <GenieApp profile={publicProfile(user)} cart={cart} orders={orders} items={toChatItems(messages)} cuisines={cuisines} weather={weather} />;
 }

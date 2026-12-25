@@ -12,6 +12,7 @@ import { readJson, requireLoggedInUser, respond } from "@/server/http";
 import { parseInput } from "@/services/accounts";
 import { finishReply, startReply } from "@/services/chat";
 import { countUse } from "@/services/rate-limit";
+import { getWeather } from "@/services/weather";
 
 export const maxDuration = 120;
 
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
         };
         let added: Anthropic.MessageParam[] = [];
         try {
-          const [context, mcp] = await Promise.all([buildContext(db, user), connectGenie(db, user)]);
+          const [context, mcp] = await Promise.all([getWeather(user.city).then((weather) => buildContext(db, user, new Date(), weather)), connectGenie(db, user)]);
           const turn = await runTurn({ model: claude.messages, mcp, history, context: voice ? `${context}\n${SPOKEN}` : context, userText: message, emit, deadline });
           added = turn.messages;
           console.log(JSON.stringify({ event: "genie_turn", model_calls: turn.modelCalls, tools: turn.toolCalls.map((call) => call.name), ...turn.usage }));
