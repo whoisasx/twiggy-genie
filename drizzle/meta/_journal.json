@@ -36,6 +36,13 @@
       "when": 1798052407887,
       "tag": "0004_group_order",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798186466812,
+      "tag": "0005_database_rules",
+      "breakpoints": true
     }
   ]
 }

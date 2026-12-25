@@ -1,7 +1,7 @@
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages";
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid,
+  boolean, check, doublePrecision, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 import type { Allergen, City, Diet, VegType } from "../domain/types";
 
@@ -23,6 +23,11 @@ export const users = pgTable("users", {
 }, (t) => [
   check("users_diet", sql`${t.diet} in ('veg', 'jain', 'eggetarian', 'nonveg')`),
   check("users_budget", sql`${t.budget} > 0`),
+  // The app checks these before writing. The database holds them too, so no other writer can break them.
+  check("users_city", sql`${t.city} in ('Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune')`),
+  check("users_allergens", sql`${t.allergens} <@ array['peanut', 'tree_nut', 'dairy', 'gluten', 'soy', 'egg', 'shellfish']::text[]`),
+  check("users_email_has_password", sql`${t.email} is null or ${t.passwordHash} is not null`),
+  uniqueIndex("users_email_lower").on(sql`lower(${t.email})`),
 ]);
 
 /** Login sessions and MCP tokens. Only a hash is stored, so a leaked table can't be used to log in. */
@@ -35,6 +40,8 @@ export const accessTokens = pgTable("access_tokens", {
 }, (t) => [
   index("access_tokens_user").on(t.userId),
   check("access_tokens_kind", sql`${t.kind} in ('session', 'mcp')`),
+  // One assistant token per user. replaceMcpToken deletes the old one first.
+  uniqueIndex("access_tokens_one_mcp").on(t.userId).where(sql`${t.kind} = 'mcp'`),
 ]);
 
 /** How often something was tried in the current time window, for example logins for one email. */
@@ -110,7 +117,11 @@ export const confirmations = pgTable("confirmations", {
   /** When place_order first answered APPROVAL_REQUIRED for this preview. Approvals count only after that. */
   approvalAskedAt: timestamp("approval_asked_at", { withTimezone: true }),
   createdAt: createdAt(),
-}, (t) => [index("confirmations_user").on(t.userId)]);
+}, (t) => [
+  index("confirmations_user").on(t.userId),
+  // Lets an order point at the confirmation and its owner together.
+  unique("confirmations_id_user").on(t.id, t.userId),
+]);
 
 /** Status is not stored: it is worked out from these times (see order-status.ts). */
 export const orders = pgTable("orders", {
@@ -125,7 +136,12 @@ export const orders = pgTable("orders", {
   etaMinutes: integer("eta_minutes").notNull(),
   placedAt: timestamp("placed_at", { withTimezone: true }).notNull().defaultNow(),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
-}, (t) => [index("orders_user_placed").on(t.userId, t.placedAt)]);
+}, (t) => [
+  index("orders_user_placed").on(t.userId, t.placedAt),
+  check("orders_total", sql`${t.total} > 0`),
+  // An order can only use a confirmation that belongs to the same user.
+  foreignKey({ name: "orders_own_confirmation", columns: [t.confirmationId, t.userId], foreignColumns: [confirmations.id, confirmations.userId] }),
+]);
 
 /** Name and price are copied, so old orders stay correct if a menu changes. */
 export const orderItems = pgTable("order_items", {
@@ -135,7 +151,11 @@ export const orderItems = pgTable("order_items", {
   unitPrice: integer("unit_price").notNull(),
   quantity: integer("quantity").notNull(),
   forPeople: jsonb("for_people").$type<Record<string, number>>().notNull().default({}),
-}, (t) => [primaryKey({ columns: [t.orderId, t.dishId] })]);
+}, (t) => [
+  primaryKey({ columns: [t.orderId, t.dishId] }),
+  check("order_items_quantity", sql`${t.quantity} > 0`),
+  check("order_items_unit_price", sql`${t.unitPrice} > 0`),
+]);
 
 /** One chat with Genie. The newest one is the open chat. */
 export const conversations = pgTable("conversations", {
